@@ -245,7 +245,7 @@ Each run also keeps the warnings it logged, grouped and counted. The dashboard l
 
 Cost: about 30 MB of RAM idle and about 250 MB during a run (limit `MEM_TRADER=768`).
 
-**Agent log tab.** With the trader on, Homepage gets a second tab, **Agent log**, for checking how the agent decides.
+**Trading agent tab.** With the trader on, Homepage gets a second tab, **Trading agent**: the account, positions and agent actions, then the run log for checking how the agent decides.
 
 It shows a scorecard of the last 30 days: every real call, priced now. A Buy or Overweight call counts as right if the stock went up, Sell or Underweight if it went down, and Hold if it moved less than 2%. Calls are grouped by rating, with the hit rate and average move.
 

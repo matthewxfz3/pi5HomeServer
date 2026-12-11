@@ -316,6 +316,13 @@
     const el = panel();
     const trader = await loadTrader();
     const tradingHtml = trader ? traderHtml(trader) : "";
+    if (trader) {
+      const tp = tradePanel();
+      if (!tp.querySelector("details[open]")) {
+        tp.innerHTML = tradingHtml;
+        hover(tp);
+      }
+    }
     try {
       const d = await load();
       const tunnel = await loadTunnel(d.since);
@@ -324,7 +331,6 @@
            <div class="pi5-grid">${TUNNEL.map((m) => chart(m, tunnel, d.since, d.now)).join("")}</div>`
         : "";
       el.innerHTML = `
-        ${tradingHtml}
         <h2 class="pi5-h">Containers</h2><div class="pi5-card">${containerRows(d.containers, d.now)}</div>
         ${tunnelHtml}
         <h2 class="pi5-h">Server · last ${HOURS} hours <span class="pi5-muted">· updated ${hhmm(d.now)}</span></h2>
@@ -332,15 +338,15 @@
       hover(el);
     } catch (e) {
       el.innerHTML =
-        tradingHtml +
         (e.message === "auth"
           ? `<div class="pi5-muted">Health and history need BESZEL_AUTO_LOGIN=yes in pi5.local.conf (then: pi5 setup stack).</div>`
           : `<div class="pi5-muted">Beszel not reachable at ${esc(BESZEL)} (${esc(e.message)}).</div>`);
     }
   }
 
-  // --- "Agent log" tab (ENABLE_TRADER): log.json of the trader, via Homepage's proxy ---------
-  const isLogTab = () => decodeURIComponent(location.hash || "").toLowerCase().replace(/\s+/g, "-") === "#agent-log";
+  // --- "Trading agent" tab (ENABLE_TRADER): the account and actions (status.json), then the run log
+  // (log.json of the trader, via Homepage's proxy) ---------------------------------------------
+  const isLogTab = () => decodeURIComponent(location.hash || "").toLowerCase().replace(/\s+/g, "-") === "#trading-agent";
   let logDoc = null, logSel = null, logBusy = false;
 
   async function loadLog() {
@@ -367,6 +373,20 @@
     }
     const anchor = document.getElementById("footer");
     if (anchor && el.nextSibling !== anchor) anchor.parentNode.insertBefore(el, anchor);
+    return el;
+  }
+
+  // Account, positions and actions: above the run log, on the same tab.
+  function tradePanel() {
+    const lp = logPanel();
+    let el = document.getElementById("pi5-trade");
+    if (!el) {
+      el = document.createElement("section");
+      el.id = "pi5-trade";
+      el.className = "pi5-panel-like";
+      el.style.display = isLogTab() ? "" : "none";
+    }
+    if (lp.parentNode && el.nextSibling !== lp) lp.parentNode.insertBefore(el, lp);
     return el;
   }
 
@@ -493,6 +513,8 @@
     if (main) main.style.display = log ? "none" : "";
     const lp = document.getElementById("pi5-log");
     if (lp) lp.style.display = log ? "" : "none";
+    const tp = document.getElementById("pi5-trade");
+    if (tp) tp.style.display = log ? "" : "none";
     if (log) {
       logPanel().style.display = "";
       refreshLog(false);
@@ -511,6 +533,7 @@
         applyTab();
       }
       if (logDoc && isLogTab() && !document.getElementById("pi5-log")?.isConnected) logPanel();
+      if (TRADER && isLogTab() && !document.getElementById("pi5-trade")?.isConnected) tradePanel();
     }).observe(document.body, { childList: true, subtree: true });
   };
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start);

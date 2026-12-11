@@ -91,12 +91,13 @@ beszel_setup() {
 homepage_config() {
   local f n=0
   # The Trading card appears only with ENABLE_TRADER=yes (services.yaml: {{HOMEPAGE_TRADER_GROUP}}).
-  # With the trader, Homepage gets two tabs: Home (everything) and "Agent log" (custom.js renders it).
+  # With the trader, Homepage gets two tabs: Home (server and services) and "Trading agent"
+  # (its cards, plus the account, actions and run log that custom.js renders there).
   HOMEPAGE_TRADER_GROUP="" HOMEPAGE_TRADER_LAYOUT="" HOMEPAGE_TAB_HOME=""
   if is_yes "${ENABLE_TRADER:-}"; then
     HOMEPAGE_TRADER_GROUP=$(render "$PI5_DIR/templates/homepage-trader.yaml")
     HOMEPAGE_TAB_HOME=$'\n    tab: Home'
-    HOMEPAGE_TRADER_LAYOUT=$'  Trading:\n    style: row\n    columns: 1\n    tab: Home\n  Agent log:\n    style: row\n    columns: 1\n    tab: Agent log'
+    HOMEPAGE_TRADER_LAYOUT=$'  Trading:\n    style: row\n    columns: 1\n    tab: Trading agent\n  Agent log:\n    style: row\n    columns: 1\n    tab: Trading agent'
   fi
   export HOMEPAGE_TRADER_GROUP HOMEPAGE_TRADER_LAYOUT HOMEPAGE_TAB_HOME
   HOMEPAGE_GDRIVE_SERVICE=""
