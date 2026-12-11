@@ -33,3 +33,7 @@ fill_secrets() {
     DUCKDNS_SUBDOMAIN=myhome HEALTHCHECK_URL=https://hc-ping.com/abc
   conf DUCKDNS_TOKEN=tok-abcdef-123456 # gitleaks:allow (fake test value)
 }
+
+# file_mode <path> : octal permissions, portable. GNU stat first: on Linux `stat -f` means
+# "filesystem status" and succeeds with the wrong output, so the BSD form must come second.
+file_mode() { stat -c %a "$1" 2>/dev/null || stat -f %Lp "$1"; }

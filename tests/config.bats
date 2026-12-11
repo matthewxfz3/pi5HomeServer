@@ -145,7 +145,7 @@ setup() {
   [ ${#REALITY_PUBLIC_KEY} -eq 43 ]
   [[ "$REALITY_SHORT_ID" =~ ^[0-9a-f]{16}$ ]]
   [[ "$XRAY_UUID_phone" =~ ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$ ]]
-  [ "$(stat -f %Lp "$PI5_LOCAL_CONF" 2>/dev/null || stat -c %a "$PI5_LOCAL_CONF")" = 600 ]
+  [ "$(file_mode "$PI5_LOCAL_CONF")" = 600 ]
   before=$(cat "$PI5_LOCAL_CONF")
   run "$REPO/pi5" init </dev/null
   [ "$status" -eq 0 ]

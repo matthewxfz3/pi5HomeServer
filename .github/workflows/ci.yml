@@ -7,7 +7,7 @@ jobs:
   lint:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
       - name: shellcheck + shfmt + project lint (scripts/check.sh, same as the pre-commit hook)
@@ -27,11 +27,12 @@ jobs:
 
   unit:
     strategy:
+      fail-fast: false # report Linux and macOS (bash 3.2) independently
       matrix:
         os: [ubuntu-latest, macos-latest] # macos = controller mode on bash 3.2
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: install bats (+ openssl on macOS for X25519)
         run: |
           if [ "$RUNNER_OS" = macOS ]; then brew install bats-core openssl jq
@@ -44,7 +45,7 @@ jobs:
     env:
       PI5_CI: "1"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: free port 53 (systemd-resolved stub)
         run: |
           sudo mkdir -p /etc/systemd/resolved.conf.d
@@ -53,8 +54,8 @@ jobs:
           sudo ln -sf /run/systemd/resolve/resolv.conf /etc/resolv.conf
       - name: init (non-interactive)
         run: |
+          printf 'DUCKDNS_SUBDOMAIN=ci-test\nENABLE_DUCKDNS=no\n' > pi5.local.conf
           PI5_YES=1 ./pi5 init </dev/null
-          echo ENABLE_DUCKDNS=no >> pi5.local.conf
           ./pi5 config check --strict
       - name: setup (first run)
         run: sudo -E ./pi5 setup --foreground docker stack heartbeat

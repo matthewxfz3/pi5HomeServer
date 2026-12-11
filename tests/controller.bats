@@ -56,7 +56,7 @@ exit "${SSH_RC:-0}"'
   [ "$(grep -c '^Host pi5$' "$HOME/.ssh/config")" -eq 1 ]
   grep -q 'HostName pi5.local' "$HOME/.ssh/config"
   grep -q 'AddressFamily inet' "$HOME/.ssh/config"
-  [ "$(stat -f %Lp "$HOME/.ssh/config" 2>/dev/null || stat -c %a "$HOME/.ssh/config")" = 600 ]
+  [ "$(file_mode "$HOME/.ssh/config")" = 600 ]
 }
 
 @test "connect finds a fresh Pi on 22, then follows sshd to SSH_PORT" {
