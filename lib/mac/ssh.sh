@@ -74,8 +74,12 @@ cmd_push() {
     --rsync-path="sudo mkdir -p $PI5_REMOTE_DIR && sudo rsync" \
     --exclude '.git/' --exclude 'data/' --exclude 'backups/' --exclude '.github/' \
     --exclude 'tests/' --exclude 'scripts/' --exclude '.githooks/' --exclude '.DS_Store' --exclude '*.tar.gz' \
+    --exclude '.config/' --exclude '.claude/' --exclude '__pycache__/' \
     "$PI5_DIR/" "$target:$PI5_REMOTE_DIR/"
-  remote_raw "sudo chown -R root:root $PI5_REMOTE_DIR && sudo chmod 755 $PI5_REMOTE_DIR/pi5 &&
+  # The code is root's; data/ and backups/ are not touched: containers own their files there
+  # (the trader runs as uid 1000 and fails if its files become root's).
+  remote_raw "sudo find $PI5_REMOTE_DIR -mindepth 1 \\( -path $PI5_REMOTE_DIR/data -o -path $PI5_REMOTE_DIR/backups \\) -prune -o -exec chown root:root {} + &&
+    sudo chown root:root $PI5_REMOTE_DIR && sudo chmod 755 $PI5_REMOTE_DIR/pi5 &&
     { [ ! -f $PI5_REMOTE_DIR/pi5.local.conf ] || sudo chmod 600 $PI5_REMOTE_DIR/pi5.local.conf; }"
   mkdir -p "$(dirname "$stamp")"
   : >"$stamp"

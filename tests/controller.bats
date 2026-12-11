@@ -192,3 +192,21 @@ echo "3: wlan0 inet 10.0.0.6/24 brd 10.0.0.255 scope global wlan0"'
   [ "$status" -eq 0 ]
   [[ "$output" == "pi5 "* ]]
 }
+
+@test "push: code becomes root's, but data/ and backups/ keep their owners; local credentials are not copied" {
+  r="$T/remote"
+  mkdir -p "$r/lib" "$r/data/trader/runs" "$r/backups" "$HOME/.config/pi5"
+  touch "$r/pi5" "$r/lib/core.sh" "$r/data/trader/state.json" "$r/data/trader/runs/a.json" "$r/backups/b.tar.gz"
+  conf "PI5_REMOTE_DIR=$r"
+  # Fake Pi: run the remote command here, with sudo as a no-op and chown logged.
+  shim ssh 'cmd="${*: -1}"; case "$cmd" in *chown*|*rsync*) bash -c "$cmd";; esac; exit 0'
+  shim sudo '"$@"'
+  shim chown 'printf "%s\n" "$@" >>"'"$T"'/chown.log"'
+  fn "cmd_push"
+  [ "$status" -eq 0 ]
+  grep -q "$r/lib/core.sh" "$T/chown.log"
+  grep -q "^$r\$" "$T/chown.log"
+  ! grep -q "/data" "$T/chown.log"
+  ! grep -q "/backups" "$T/chown.log"
+  grep -q -- "--exclude .config/" "$T/rsync.log"
+}
