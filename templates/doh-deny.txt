@@ -1,0 +1,3 @@
+# Extra exact domains to deny in Pi-hole when BLOCK_DOH=yes (one per line).
+# iCloud Private Relay and Firefox's DoH canary are handled by Pi-hole's
+# built-in "special domains" (NXDOMAIN), enabled in compose.yml.

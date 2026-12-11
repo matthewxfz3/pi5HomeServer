@@ -1,0 +1,80 @@
+# Managed by `pi5`: values come from pi5.conf / pi5.local.conf.
+# Run through `pi5 up|down|restart`, not docker compose directly.
+#
+# Xray and Pi-hole use host networking: no Docker port publishing, so UFW
+# fully governs them (Docker-published ports bypass UFW).
+
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${DOCKER_LOG_SIZE:-10m}
+    max-file: "${DOCKER_LOG_FILES:-3}"
+
+services:
+  xray:
+    image: teddysun/xray:latest
+    container_name: xray
+    network_mode: host
+    restart: unless-stopped
+    mem_limit: ${MEM_XRAY:-128}m
+    volumes:
+      - ./data/xray/config.json:/etc/xray/config.json:ro
+    logging: *logging
+
+  pihole:
+    image: pihole/pihole:latest
+    container_name: pihole
+    network_mode: host
+    restart: unless-stopped
+    mem_limit: ${MEM_PIHOLE:-256}m
+    environment:
+      TZ: ${TZ}
+      FTLCONF_webserver_api_password: ${PIHOLE_PASS:?run pi5 init}
+      FTLCONF_webserver_port: ${LAN_IP}:${PIHOLE_WEB_PORT}
+      FTLCONF_dns_upstreams: ${UPSTREAM_DNS}
+      FTLCONF_dns_listeningMode: all
+      FTLCONF_database_maxDBdays: ${PIHOLE_DB_DAYS}
+      # NXDOMAIN for iCloud Private Relay + Firefox DoH canary (BLOCK_DOH)
+      FTLCONF_dns_specialDomains_iCloudPrivateRelay: ${PIHOLE_SPECIAL_DOMAINS:-true}
+      FTLCONF_dns_specialDomains_mozillaCanary: ${PIHOLE_SPECIAL_DOMAINS:-true}
+    volumes:
+      - ./data/pihole:/etc/pihole
+    logging: *logging
+
+  beszel:
+    profiles: [beszel]
+    image: henrygd/beszel:latest
+    container_name: beszel
+    network_mode: host
+    restart: unless-stopped
+    mem_limit: ${MEM_BESZEL:-96}m
+    command: serve --http ${LAN_IP}:${BESZEL_PORT}
+    volumes:
+      - ./data/beszel:/beszel_data
+    logging: *logging
+
+  beszel-agent:
+    profiles: [beszel]
+    image: henrygd/beszel-agent:latest
+    container_name: beszel-agent
+    network_mode: host
+    restart: unless-stopped
+    mem_limit: 48m
+    environment:
+      LISTEN: 127.0.0.1:45876
+      KEY: ${BESZEL_AGENT_KEY:-}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    logging: *logging
+
+  uptime-kuma:
+    profiles: [kuma]
+    image: louislam/uptime-kuma:1
+    container_name: uptime-kuma
+    restart: unless-stopped
+    mem_limit: ${MEM_KUMA:-192}m
+    ports:
+      - ${LAN_IP}:${KUMA_PORT}:3001
+    volumes:
+      - ./data/uptime-kuma:/app/data
+    logging: *logging

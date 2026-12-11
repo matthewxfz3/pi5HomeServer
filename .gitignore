@@ -1,0 +1,7 @@
+# Secrets and per-install state: never commit
+pi5.local.conf
+*.local.conf
+data/
+backups/
+*.tar.gz
+.DS_Store

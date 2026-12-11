@@ -1,0 +1,80 @@
+name: ci
+on:
+  push:
+  pull_request:
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: shellcheck + shfmt + project lint (scripts/check.sh, same as the pre-commit hook)
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq shellcheck shfmt
+          scripts/check.sh --fast
+      - name: compose config (default + all profiles)
+        run: |
+          set -a; . ./pi5.conf; set +a
+          export LAN_IP=192.0.2.10 PIHOLE_PASS=ci
+          docker compose -f compose.yml config -q
+          docker compose -f compose.yml --profile beszel --profile kuma config -q
+      - name: config check (defaults only)
+        run: PI5_MODE=controller ./pi5 config check
+      - name: secret scan
+        run: docker run --rm -v "$PWD:/repo" zricethezav/gitleaks:latest detect --source /repo --redact -v
+
+  unit:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest] # macos = controller mode on bash 3.2
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: install bats (+ openssl on macOS for X25519)
+        run: |
+          if [ "$RUNNER_OS" = macOS ]; then brew install bats-core openssl jq
+          else sudo apt-get update -qq && sudo apt-get install -y -qq bats jq; fi
+      - run: bats tests/
+
+  integration:
+    # Real install of the Docker stack on an arm64 Linux host (closest to a Pi 5).
+    runs-on: ubuntu-24.04-arm
+    env:
+      PI5_CI: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - name: free port 53 (systemd-resolved stub)
+        run: |
+          sudo mkdir -p /etc/systemd/resolved.conf.d
+          printf '[Resolve]\nDNSStubListener=no\n' | sudo tee /etc/systemd/resolved.conf.d/ci.conf
+          sudo systemctl restart systemd-resolved
+          sudo ln -sf /run/systemd/resolve/resolv.conf /etc/resolv.conf
+      - name: init (non-interactive)
+        run: |
+          PI5_YES=1 ./pi5 init </dev/null
+          echo ENABLE_DUCKDNS=no >> pi5.local.conf
+          ./pi5 config check --strict
+      - name: setup (first run)
+        run: sudo -E ./pi5 setup --foreground docker stack heartbeat
+      - name: doctor
+        run: sudo -E ./pi5 doctor
+      - name: setup again is a no-op (idempotent)
+        run: |
+          sudo -E ./pi5 setup --foreground docker stack heartbeat | tee second.log
+          grep -q 'setup finished: 0 change(s)' second.log
+      - name: setup as a background systemd job, like on the Pi (no HOME, no TTY)
+        run: |
+          sudo -E ./pi5 setup heartbeat </dev/null
+          sudo systemctl start pi5-heartbeat.service
+          systemctl show -p Result --value pi5-heartbeat.service | grep -qx success
+      - name: status, heartbeat, backup
+        run: |
+          sudo -E ./pi5 status
+          sudo -E ./pi5 heartbeat
+          sudo -E ./pi5 backup /tmp/pi5-backups
+          tar -tzf /tmp/pi5-backups/*.tar.gz | grep -q data/xray/config.json
+      - name: debug bundle on failure
+        if: failure()
+        run: sudo -E ./pi5 debug bundle || true; sudo docker logs pihole || true; sudo docker logs xray || true

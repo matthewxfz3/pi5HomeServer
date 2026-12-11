@@ -1,0 +1,9 @@
+[Unit]
+Description=pi5: DuckDNS update every {{DDNS_INTERVAL}}
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec={{DDNS_INTERVAL}}
+
+[Install]
+WantedBy=timers.target

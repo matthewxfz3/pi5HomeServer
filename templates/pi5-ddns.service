@@ -1,0 +1,8 @@
+[Unit]
+Description=pi5: update DuckDNS record
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart={{PI5_DIR}}/pi5 ddns

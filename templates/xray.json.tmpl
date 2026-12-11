@@ -1,0 +1,55 @@
+{
+  "log": { "loglevel": "warning", "access": "none" },
+  "dns": {
+    "servers": ["{{LAN_IP}}"],
+    "queryStrategy": "UseIPv4"
+  },
+  "inbounds": [
+    {
+      "tag": "reality-in",
+      "listen": "0.0.0.0",
+      "port": {{XRAY_PORT}},
+      "protocol": "vless",
+      "settings": {
+        "clients": {{XRAY_CLIENTS_JSON}},
+        "decryption": "none"
+      },
+      "streamSettings": {
+        "network": "tcp",
+        "security": "reality",
+        "realitySettings": {
+          "show": false,
+          "dest": "{{REALITY_DEST}}",
+          "xver": 0,
+          "serverNames": ["{{REALITY_SNI}}"],
+          "privateKey": "{{REALITY_PRIVATE_KEY}}",
+          "shortIds": ["{{REALITY_SHORT_ID}}"]
+        }
+      },
+      "sniffing": {
+        "enabled": true,
+        "destOverride": ["http", "tls"],
+        "routeOnly": false
+      }
+    }
+  ],
+  "outbounds": [
+    { "tag": "direct", "protocol": "freedom", "streamSettings": { "sockopt": { "domainStrategy": "UseIPv4" } } },
+    { "tag": "block", "protocol": "blackhole" },
+    { "tag": "dns-out", "protocol": "dns" }
+  ],
+  "routing": {
+    "domainStrategy": "IPIfNonMatch",
+    "rules": [
+      { "type": "field", "inboundTag": ["reality-in"], "port": "53", "outboundTag": "dns-out" },
+      { "type": "field", "ip": ["{{LAN_IP}}"], "outboundTag": "direct" },
+      {
+        "type": "field",
+        "ip": ["0.0.0.0/8", "10.0.0.0/8", "100.64.0.0/10", "127.0.0.0/8", "169.254.0.0/16",
+               "172.16.0.0/12", "192.168.0.0/16", "fc00::/7", "fe80::/10"],
+        "outboundTag": "block"
+      },
+      { "type": "field", "protocol": ["bittorrent"], "outboundTag": "block" }
+    ]
+  }
+}

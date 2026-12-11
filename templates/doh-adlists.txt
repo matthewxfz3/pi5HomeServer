@@ -1,0 +1,2 @@
+# Adlists added to Pi-hole when BLOCK_DOH=yes (public DoH resolver domains).
+https://raw.githubusercontent.com/dibdot/DoH-IP-blocklists/master/doh-domains.txt

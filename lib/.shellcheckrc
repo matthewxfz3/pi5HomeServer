@@ -1,0 +1,6 @@
+# Modules are sourced by ../pi5 and share globals, so per-file checks can't see
+# cross-module definitions. These four are covered instead by `set -u` + bats.
+#   SC2034 unused (used in another module)   SC2154 unassigned (assigned in another)
+#   SC2120/SC2119 function args (callers in other modules)
+disable=SC2034,SC2154,SC2120,SC2119
+external-sources=true

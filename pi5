@@ -1,0 +1,95 @@
+#!/usr/bin/env bash
+# pi5: set up, operate, monitor and debug pi5HomeServer, a Raspberry Pi 5
+# home server for home services (first: VLESS+REALITY tunnel via Xray,
+# Pi-hole ad filtering, external heartbeat).
+#
+# One command, two modes:
+#   controller (macOS): guides setup, connects over SSH, forwards commands to the Pi
+#   node       (Pi)   : does the actual work
+#
+# Layout (see docs/ARCHITECTURE.md):
+#   lib/*.sh            shared by both modes        (must run on bash 3.2)
+#   lib/mac/*.sh        Mac only                    (must run on bash 3.2)
+#   lib/pi/*.sh         Pi only                     (bash 5)
+#   lib/pi/steps/*.sh   one setup step each: step_<name> + the doctor checks that verify it
+#
+# https://github.com/matthewxfz3/pi5HomeServer (MIT)
+
+# shellcheck disable=SC2029,SC2016 # SSH strings intentionally expand locally / remotely
+set -euo pipefail
+shopt -u patsub_replacement 2>/dev/null || true
+
+PI5_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)"
+
+# shellcheck source=lib/core.sh
+source "$PI5_DIR/lib/core.sh"
+bootstrap_env # HOME, PATH: before anything else reads them (systemd units have no HOME)
+
+PI5_VERSION="0.1.0"
+PI5_ROOT="${PI5_ROOT:-}" # path prefix for system files (tests)
+PI5_CONF="${PI5_CONF:-$PI5_DIR/pi5.conf}"
+PI5_LOCAL_CONF="${PI5_LOCAL_CONF:-$PI5_DIR/pi5.local.conf}"
+PI5_STATE_DIR="${PI5_STATE_DIR:-$PI5_ROOT/var/lib/pi5}"
+PI5_REBOOT_FLAG="${PI5_REBOOT_FLAG:-$PI5_ROOT/run/pi5-reboot-required}"
+PI5_CI="${PI5_CI:-}"
+CHANGES=0
+LAST_CHANGED=0
+APT_UPDATED=0
+
+# Setup steps, in the order they run. Each has lib/pi/steps/<name>.sh defining
+# step_<name> and STEP_CHECKS_<name> (tests/structure.bats enforces this).
+PI5_SETUP_STEPS="base memory storage ssh firewall tune docker stack heartbeat"
+
+# Every module is listed here (tests/structure.bats checks none is missing).
+# shellcheck source=lib/net.sh
+source "$PI5_DIR/lib/net.sh"
+# shellcheck source=lib/config.sh
+source "$PI5_DIR/lib/config.sh"
+# shellcheck source=lib/secrets.sh
+source "$PI5_DIR/lib/secrets.sh"
+# shellcheck source=lib/clients.sh
+source "$PI5_DIR/lib/clients.sh"
+# shellcheck source=lib/mac/ssh.sh
+source "$PI5_DIR/lib/mac/ssh.sh"
+# shellcheck source=lib/mac/ui.sh
+source "$PI5_DIR/lib/mac/ui.sh"
+# shellcheck source=lib/mac/flash.sh
+source "$PI5_DIR/lib/mac/flash.sh"
+# shellcheck source=lib/mac/wizard.sh
+source "$PI5_DIR/lib/mac/wizard.sh"
+# shellcheck source=lib/mac/validate.sh
+source "$PI5_DIR/lib/mac/validate.sh"
+# shellcheck source=lib/pi/setup.sh
+source "$PI5_DIR/lib/pi/setup.sh"
+# shellcheck source=lib/pi/steps/base.sh
+source "$PI5_DIR/lib/pi/steps/base.sh"
+# shellcheck source=lib/pi/steps/memory.sh
+source "$PI5_DIR/lib/pi/steps/memory.sh"
+# shellcheck source=lib/pi/steps/storage.sh
+source "$PI5_DIR/lib/pi/steps/storage.sh"
+# shellcheck source=lib/pi/steps/ssh.sh
+source "$PI5_DIR/lib/pi/steps/ssh.sh"
+# shellcheck source=lib/pi/steps/firewall.sh
+source "$PI5_DIR/lib/pi/steps/firewall.sh"
+# shellcheck source=lib/pi/steps/tune.sh
+source "$PI5_DIR/lib/pi/steps/tune.sh"
+# shellcheck source=lib/pi/steps/docker.sh
+source "$PI5_DIR/lib/pi/steps/docker.sh"
+# shellcheck source=lib/pi/steps/stack.sh
+source "$PI5_DIR/lib/pi/steps/stack.sh"
+# shellcheck source=lib/pi/steps/heartbeat.sh
+source "$PI5_DIR/lib/pi/steps/heartbeat.sh"
+# shellcheck source=lib/pi/operate.sh
+source "$PI5_DIR/lib/pi/operate.sh"
+# shellcheck source=lib/pi/monitor.sh
+source "$PI5_DIR/lib/pi/monitor.sh"
+# shellcheck source=lib/pi/doctor.sh
+source "$PI5_DIR/lib/pi/doctor.sh"
+# shellcheck source=lib/pi/debug.sh
+source "$PI5_DIR/lib/pi/debug.sh"
+# shellcheck source=lib/cli.sh
+source "$PI5_DIR/lib/cli.sh"
+
+if [[ "${BASH_SOURCE[0]}" == "$0" ]]; then
+  main "$@"
+fi

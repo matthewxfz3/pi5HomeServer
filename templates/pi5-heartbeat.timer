@@ -1,0 +1,10 @@
+[Unit]
+Description=pi5: heartbeat every {{HEARTBEAT_INTERVAL}}
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec={{HEARTBEAT_INTERVAL}}
+RandomizedDelaySec=20s
+
+[Install]
+WantedBy=timers.target
