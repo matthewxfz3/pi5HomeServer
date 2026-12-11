@@ -41,7 +41,7 @@ rule pipe-put_file "feed put_file with '< <(...)' or a heredoc: in a pipeline it
   '\|[[:space:]]*put_file' "" "${ALL[@]}"
 
 rule pi-interactive "Pi code runs in systemd units with no terminal: no prompts, ui_*, /dev/tty or HOME" \
-  '(ui_(confirm|input|choose|done|spin)|/dev/tty|read -r -p|\$HOME|\$\{HOME)' "" "${PI[@]}"
+  '(ui_(confirm|input|choose|done|spin)|/dev/tty|read -r -p|\$HOME([^A-Za-z0-9_]|$)|\$\{HOME[}:-])' "" "${PI[@]}"
 
 rule bash32 "Mac/shared code must run on macOS bash 3.2: no assoc arrays, mapfile, case-modifying expansions, |&, &>>" \
   '(declare -A|local -A|mapfile|readarray|\$\{[A-Za-z_]+(,,|\^\^)|\|&|&>>|\$\{[A-Za-z_]+@[QEPAa]\})' "" "${SHARED_MAC[@]}"

@@ -174,10 +174,12 @@ cmd_tunnel() {
   args=(-L "${PIHOLE_WEB_PORT}:${ip}:${PIHOLE_WEB_PORT}")
   if is_yes "$ENABLE_BESZEL"; then args+=(-L "${BESZEL_PORT}:${ip}:${BESZEL_PORT}"); fi
   if is_yes "$ENABLE_KUMA"; then args+=(-L "${KUMA_PORT}:${ip}:${KUMA_PORT}"); fi
+  if is_yes "$ENABLE_HOMEPAGE"; then args+=(-L "${HOMEPAGE_PORT}:${ip}:${HOMEPAGE_PORT}"); fi
   log "SSH tunnel open (Ctrl-C to close)"
   info "Pi-hole admin: http://localhost:${PIHOLE_WEB_PORT}/admin  (password: PIHOLE_PASS in pi5.local.conf)"
   if is_yes "$ENABLE_BESZEL"; then info "Beszel:        http://localhost:${BESZEL_PORT}"; fi
   if is_yes "$ENABLE_KUMA"; then info "Uptime Kuma:   http://localhost:${KUMA_PORT}"; fi
+  if is_yes "$ENABLE_HOMEPAGE"; then info "Homepage:      http://localhost:${HOMEPAGE_PORT}"; fi
   info "command: ssh -N ${args[*]} $(ssh_target)"
   ssh "${SSH_OPTS[@]}" -N "${args[@]}" "$(ssh_target)"
 }

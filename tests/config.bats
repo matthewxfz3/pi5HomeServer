@@ -77,6 +77,47 @@ setup() {
   [[ "$output" == *"'443/tcp' conflicts"* ]]
 }
 
+@test "homepage needs beszel; beszel needs its password and an email login" {
+  conf ENABLE_HOMEPAGE=yes
+  run "$REPO/pi5" config check
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"ENABLE_HOMEPAGE=yes needs ENABLE_BESZEL=yes"* ]]
+  fill_secrets
+  conf ENABLE_BESZEL=yes BESZEL_USER=admin
+  run "$REPO/pi5" config check --strict
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"BESZEL_USER must be an email"* && "$output" == *"BESZEL_PASS is not set"* ]]
+  conf BESZEL_USER=admin@pi5.lan BESZEL_PASS=pw456
+  run "$REPO/pi5" config check --strict
+  [ "$status" -eq 0 ]
+}
+
+@test "BESZEL_AUTO_LOGIN=yes signs in as BESZEL_USER; off by default" {
+  fn 'echo "[$BESZEL_AUTO_LOGIN_USER]"'
+  [ "$output" = "[]" ]
+  conf BESZEL_AUTO_LOGIN=yes BESZEL_USER=me@home.lan
+  fn 'echo "[$BESZEL_AUTO_LOGIN_USER]"'
+  [ "$output" = "[me@home.lan]" ]
+}
+
+@test "ports used internally (socket proxy, beszel agent, Xray API, tunnel stats) are reserved" {
+  conf ENABLE_BESZEL=yes ENABLE_HOMEPAGE=yes HOMEPAGE_PORT=2375
+  run "$REPO/pi5" config check
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"HOMEPAGE_PORT=2375 conflicts"* ]]
+  : >"$PI5_LOCAL_CONF"
+  conf PIHOLE_WEB_PORT=10085
+  run "$REPO/pi5" config check
+  [[ "$output" == *"PIHOLE_WEB_PORT=10085 conflicts"* ]]
+}
+
+@test "init generates BESZEL_PASS" {
+  conf DUCKDNS_SUBDOMAIN=myhome
+  run "$REPO/pi5" init
+  [ "$status" -eq 0 ]
+  grep -qE '^BESZEL_PASS=[A-Za-z0-9]{20}$' "$PI5_LOCAL_CONF"
+}
+
 @test "router-managed DuckDNS needs the name but no token" {
   conf PIHOLE_PASS=pw REALITY_PRIVATE_KEY=a REALITY_PUBLIC_KEY=b REALITY_SHORT_ID=ab \
     XRAY_UUID_phone=11111111-2222-4333-8444-555555555555 XRAY_UUID_laptop=66666666-7777-4888-9999-000000000000

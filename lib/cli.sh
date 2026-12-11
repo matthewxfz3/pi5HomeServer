@@ -33,6 +33,7 @@ Monitor
   monitor [secs]          live status
   top                     btop
   logs [svc] [-f]         container or service logs (svc: xray, pihole, setup, heartbeat, ddns, ssh)
+  tunnel-stats            tunnel connections, traffic, DNS: last 6 h (JSON; ENABLE_HOMEPAGE)
 
 Debug
   doctor [--quiet]        health checks with fixes
@@ -94,7 +95,7 @@ controller_main() {
     sync_ssh_port
     return $rc
     ;;
-  up | down | restart | status | monitor | top | logs | doctor | shell | bench | heartbeat | ddns)
+  up | down | restart | status | monitor | top | logs | doctor | shell | bench | heartbeat | ddns | tunnel-stats)
     ensure_alias
     auto_push
     remote "$cmd" "$@"
@@ -125,6 +126,7 @@ node_main() {
   doctor) cmd_doctor "$@" ;;
   heartbeat) cmd_heartbeat ;;
   ddns) cmd_ddns ;;
+  tunnel-stats) cmd_tunnel_stats "$@" ;;
   debug) cmd_debug "$@" ;;
   shell)
     [[ -n "${1:-}" ]] || die "usage: pi5 shell <container>"

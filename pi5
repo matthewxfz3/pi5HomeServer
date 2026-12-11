@@ -83,6 +83,8 @@ source "$PI5_DIR/lib/pi/steps/heartbeat.sh"
 source "$PI5_DIR/lib/pi/operate.sh"
 # shellcheck source=lib/pi/monitor.sh
 source "$PI5_DIR/lib/pi/monitor.sh"
+# shellcheck source=lib/pi/tunnelstats.sh
+source "$PI5_DIR/lib/pi/tunnelstats.sh"
 # shellcheck source=lib/pi/doctor.sh
 source "$PI5_DIR/lib/pi/doctor.sh"
 # shellcheck source=lib/pi/debug.sh

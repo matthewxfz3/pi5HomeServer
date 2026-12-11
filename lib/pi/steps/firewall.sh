@@ -46,6 +46,7 @@ step_firewall() {
   ufw allow from "$LAN_CIDR" to any port 5353 proto udp comment 'pi5 mdns' >/dev/null
   if is_yes "$ENABLE_BESZEL"; then ufw allow from "$LAN_CIDR" to any port "$BESZEL_PORT" proto tcp comment 'pi5 beszel' >/dev/null; fi
   if is_yes "$ENABLE_KUMA"; then ufw allow from "$LAN_CIDR" to any port "$KUMA_PORT" proto tcp comment 'pi5 kuma' >/dev/null; fi
+  if is_yes "$ENABLE_HOMEPAGE"; then ufw allow from "$LAN_CIDR" to any port "$HOMEPAGE_PORT" proto tcp comment 'pi5 homepage' >/dev/null; fi
   local lp
   for lp in ${LAN_PORTS:-}; do
     if [[ "$lp" == */* ]]; then

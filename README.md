@@ -10,7 +10,7 @@ It ships with three services:
 
 You manage everything with **one script (`pi5`)** and **one config file (`pi5.conf`)**, from your Mac, over SSH (port 52022, LAN only).
 New services slot in as Docker Compose services and get the same firewall, logging, memory limits, backups and health checks ([Adding a service](#adding-a-service)).
-There are no web dashboards to expose or keep updated.
+Dashboards are optional and LAN-only: [Homepage + Beszel](#dashboard-optional) for one page of server and service health.
 
 ```
  phone / laptop (anywhere) ──TLS 443──▶ router ──▶ Pi 5 ─ Xray (VLESS+REALITY)
@@ -66,7 +66,7 @@ Run `./pi5 help` for details.
 | Choice | Why |
 |---|---|
 | **Plain Xray** instead of the 3X-UI panel | The config is generated from `pi5.conf` and kept in git. It uses about 15 MB of RAM instead of about 100 MB, and there is no admin panel to attack or patch. |
-| **SSH + btop + `pi5 doctor`** instead of dashboards | Saves RAM and SD-card writes. Beszel and Uptime Kuma are optional (`ENABLE_BESZEL=yes`, `ENABLE_KUMA=yes`). |
+| **SSH + btop + `pi5 doctor`** by default, dashboards opt-in | Saves RAM and SD-card writes. A Homepage dashboard fed by Beszel is optional (`ENABLE_HOMEPAGE=yes`, see [Dashboard](#dashboard-optional)), as is Uptime Kuma (`ENABLE_KUMA=yes`). |
 | **Host networking** for Xray and Pi-hole | No Docker NAT overhead, and UFW actually applies. Ports Docker publishes skip UFW, so any published port is bound to the LAN IP and limited by a `DOCKER-USER` rule. |
 | **DuckDNS updated by your router** (`ENABLE_DUCKDNS=no`, default) | The gateway already keeps the name current. `ENABLE_DUCKDNS=yes` makes the Pi do it with a systemd timer instead (no container, no RAM between runs). Doctor checks the name resolves to your public IP either way. |
 | **SSH on port 52022**, not 22 | Less noise; 51022 is taken by another server on this network. Setup moves sshd from Imager's 22 to `SSH_PORT`, and the Mac side follows automatically. |
@@ -121,6 +121,56 @@ Every service is a Docker Compose service in [compose.yml](compose.yml), switche
 3. Run `pi5 setup firewall stack`, then `pi5 doctor`.
 
 `pi5 backup` already includes everything under `data/`. Use the `check_containers` pattern in `pi5` to add a doctor check for the new service. Mind the RAM: the base stack uses about 400 MB of 2 GB.
+
+## Dashboard (optional)
+
+One LAN-only page showing CPU, RAM, disk and temperature (from Beszel), Pi-hole stats, and a status dot for each container.
+
+Below the cards is a panel showing:
+- each container's health (healthy, starting, unhealthy, or not reporting);
+- 6-hour line charts of CPU, memory, disk and temperature.
+
+The panel comes from `templates/homepage/custom.js`. Your browser reads the data straight from Beszel, so the panel needs `BESZEL_AUTO_LOGIN=yes`.
+
+**Tunnel usage.** The Xray card and the "Tunnel · last 6 hours" charts show:
+- connections on 443;
+- online sessions;
+- traffic;
+- DNS queries from tunnel users.
+
+How it works:
+- `pi5-tunnel-stats` records a sample every minute. It reads Xray's stats API, which listens on `127.0.0.1:10085`.
+- The history is kept in RAM (`/run/pi5-stats`), so it never writes to the SD card and a reboot clears it.
+- A read-only server on `127.0.0.1:9101` passes it to Homepage. Use `pi5 tunnel-stats` for the raw JSON.
+- DNS counts run one minute behind, because Pi-hole saves queries to its database once a minute.
+
+```bash
+# pi5.local.conf (Mac)
+ENABLE_BESZEL=yes
+ENABLE_HOMEPAGE=yes
+```
+
+Then run `pi5 init` (generates `BESZEL_PASS`) and `pi5 setup firewall stack`. Open:
+
+- Homepage: `http://<pi-ip>:3000`
+- Beszel: `http://<pi-ip>:8090`. Log in as `BESZEL_USER` / `BESZEL_PASS`. Beszel keeps the history and can alert.
+  To skip the login page, set `BESZEL_AUTO_LOGIN=yes`. Then anyone who can reach the Pi (LAN or tunnel) can use Beszel as that account, including changing its settings and alerts.
+
+From outside the LAN, `pi5 tunnel` forwards both to `localhost`.
+
+What setup does:
+- **Beszel:**
+  - creates the hub login on first start;
+  - gives the agent the hub's key;
+  - adds the Pi to the hub.
+- **Homepage:**
+  - Generates its config from [`templates/homepage/`](templates/homepage/). Local edits under `data/homepage` are overwritten.
+  - Gets passwords through `HOMEPAGE_VAR_*` environment variables, so they are never written to its files.
+  - Reads Docker through a read-only socket proxy bound to `127.0.0.1`, which can list containers but not change them.
+
+`pi5 doctor` checks that the dashboard answers and that the Beszel agent reports.
+
+Cost: about 260 MB more RAM, measured on a Pi 5: Homepage 165, socket proxy 45, Beszel hub 35, agent 17.
 
 ## Development
 

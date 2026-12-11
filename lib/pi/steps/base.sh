@@ -25,7 +25,7 @@ step_base() {
     timedatectl set-timezone "$TZ"
     changed "timezone -> $TZ"
   fi
-  apt_install ca-certificates curl jq btop ufw dnsutils ethtool rsync qrencode unattended-upgrades
+  apt_install ca-certificates curl jq btop ufw bind9-dnsutils ethtool rsync qrencode unattended-upgrades
   put_file /etc/apt/apt.conf.d/20auto-upgrades 644 <<'EOF'
 APT::Periodic::Update-Package-Lists "1";
 APT::Periodic::Unattended-Upgrade "1";

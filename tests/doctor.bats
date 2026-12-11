@@ -180,6 +180,39 @@ OUT'
   doc mem_limits
   [[ "$output" == *"WARN  mem-limits"*"until reboot"* ]]
   echo "cpuset cpu io memory pids" >"$R/sys/fs/cgroup/cgroup.controllers"
+  shim docker 'case "$1" in ps) echo id1 id2;; inspect) echo "134217728 /xray"; echo "${PIHOLE_MEM:-268435456} /pihole";; esac'
   doc mem_limits
   [[ "$output" == *"PASS  mem-limits"* ]]
+  # Containers created while the cgroup was off keep no limit after the reboot.
+  PIHOLE_MEM=0 doc mem_limits
+  [ "$status" -eq 1 ] && [[ "$output" == *"FAIL  mem-limits"*"no memory limit on: pihole ("* ]]
+}
+
+@test "beszel: pass when the agent is up, warn while pending, fail on bad login; silent when off" {
+  conf ENABLE_BESZEL=yes BESZEL_PASS=pw
+  shim curl 'case "$*" in
+    *auth-with-password*) [[ -n "${BZ_LOGIN_FAIL:-}" ]] && exit 22; echo "{\"token\":\"t\",\"record\":{\"id\":\"u1\"}}";;
+    *systems/records*) echo "{\"items\":[{\"name\":\"pi5\",\"status\":\"${BZ_ST:-up}\",\"info\":{\"cpu\":1.5,\"mp\":9.6,\"dp\":2.3}}]}";;
+    esac'
+  doc beszel "LAN_IP=10.0.0.5; "
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"PASS  beszel"*"cpu 1.5%, mem 9.6%, disk 2.3%"* ]]
+  BZ_ST=pending doc beszel "LAN_IP=10.0.0.5; "
+  [[ "$output" == *"WARN  beszel"* ]]
+  BZ_ST=down doc beszel "LAN_IP=10.0.0.5; "
+  [ "$status" -eq 1 ] && [[ "$output" == *"FAIL  beszel"*"'down'"* ]]
+  BZ_LOGIN_FAIL=1 doc beszel "LAN_IP=10.0.0.5; "
+  [ "$status" -eq 1 ] && [[ "$output" == *"FAIL  beszel"*"refused login"* ]]
+  : >"$PI5_LOCAL_CONF"
+  doc beszel "LAN_IP=10.0.0.5; "
+  [ "$status" -eq 0 ] && [[ "$output" != *beszel* ]]
+}
+
+@test "homepage: pass when the dashboard answers, fail when not" {
+  conf ENABLE_BESZEL=yes ENABLE_HOMEPAGE=yes
+  shim curl '[[ -z "${HP_DOWN:-}" ]]'
+  doc homepage "LAN_IP=10.0.0.5; "
+  [ "$status" -eq 0 ] && [[ "$output" == *"PASS  homepage"*"http://10.0.0.5:3000"* ]]
+  HP_DOWN=1 doc homepage "LAN_IP=10.0.0.5; "
+  [ "$status" -eq 1 ] && [[ "$output" == *"FAIL  homepage"*"pi5 logs homepage"* ]]
 }

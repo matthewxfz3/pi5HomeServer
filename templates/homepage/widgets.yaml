@@ -1,0 +1,6 @@
+# Managed by `pi5 setup stack`. CPU/RAM/disk come from Beszel (services.yaml).
+- datetime:
+    text_size: md
+    format:
+      dateStyle: medium
+      timeStyle: short

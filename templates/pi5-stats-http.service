@@ -1,0 +1,19 @@
+[Unit]
+Description=pi5: serve tunnel usage to Homepage (127.0.0.1 only, read-only)
+
+[Service]
+ExecStart=/usr/bin/python3 -m http.server {{TSTATS_PORT}} --bind 127.0.0.1 --directory /run/pi5-stats
+RuntimeDirectory=pi5-stats
+RuntimeDirectoryPreserve=yes
+RuntimeDirectoryMode=0755
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+LogLevelMax=warning
+Restart=always
+MemoryMax=48M
+
+[Install]
+WantedBy=multi-user.target

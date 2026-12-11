@@ -1,0 +1,48 @@
+# Managed by `pi5 setup stack` (templates/homepage): edits here are overwritten.
+# {{HOMEPAGE_VAR_*}} is filled in by Homepage from its environment (compose.yml).
+- Server:
+    - {{HOSTNAME}}:
+        icon: raspberry-pi.png
+        href: http://{{LAN_IP}}:{{BESZEL_PORT}}
+        description: CPU, RAM, disk, temperature (Beszel)
+        widget:
+          type: beszel
+          url: http://{{LAN_IP}}:{{BESZEL_PORT}}
+          username: {{BESZEL_USER}}
+          password: "{{HOMEPAGE_VAR_BESZEL_PASS}}"
+          systemId: {{HOSTNAME}}
+          version: 2
+          fields: ["cpu", "memory", "disk", "temp"]
+
+- Services:
+    - Pi-hole:
+        icon: pi-hole.png
+        href: http://{{LAN_IP}}:{{PIHOLE_WEB_PORT}}/admin/
+        description: DNS ad filtering
+        server: local
+        container: pihole
+        widget:
+          type: pihole
+          url: http://{{LAN_IP}}:{{PIHOLE_WEB_PORT}}
+          version: 6
+          key: "{{HOMEPAGE_VAR_PIHOLE_PASS}}"
+    - Xray:
+        icon: mdi-shield-lock
+        description: VLESS + REALITY tunnel on :{{XRAY_PORT}}
+        server: local
+        container: xray
+        # Recorded once a minute by pi5-tunnel-stats (lib/pi/tunnelstats.sh); history in custom.js.
+        widget:
+          type: customapi
+          url: http://127.0.0.1:9101/tunnel.json
+          refreshInterval: 60000
+          mappings:
+            - field: now.conns
+              label: Connections
+              format: number
+            - field: now.online
+              label: Online
+              format: number
+            - field: now.dns
+              label: DNS / min
+              format: number

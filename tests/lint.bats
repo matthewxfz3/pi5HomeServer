@@ -37,6 +37,10 @@ lint_with() { # lint_with <file> <line> : lint a tree holding one offending line
   [ "$status" -ne 0 ] && [[ "$output" == *"[pi-interactive]"* ]]
   lint_with lib/pi/x.sh '  ui_confirm "go?"'
   [ "$status" -ne 0 ]
+  lint_with lib/pi/x.sh '  h=${HOME:-/root}'
+  [ "$status" -ne 0 ]
+  lint_with lib/pi/x.sh '  url="http://$LAN_IP:$HOMEPAGE_PORT"'
+  [ "$status" -eq 0 ]
 }
 
 @test "lint: Mac code must stay bash 3.2" {

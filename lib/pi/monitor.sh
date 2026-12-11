@@ -66,7 +66,7 @@ cmd_logs() {
   fi
   case "$svc" in
   "") compose logs --tail 50 $follow ;;
-  setup | update | heartbeat | ddns) journalctl -u "pi5-$svc" -n 100 --no-pager -o cat $follow ;;
+  setup | update | heartbeat | ddns | tunnel-stats) journalctl -u "pi5-$svc" -n 100 --no-pager -o cat $follow ;;
   ssh | fail2ban | docker) journalctl -u "$svc" -n 100 --no-pager $follow ;;
   *) compose logs --tail 100 $follow "$svc" ;;
   esac

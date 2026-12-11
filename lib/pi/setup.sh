@@ -9,6 +9,8 @@ apt_get() {
   DEBIAN_FRONTEND=noninteractive apt-get $APT_LOCK_WAIT "$@" # lint:allow apt
 }
 
+# apt_install <pkg...> : install what is missing. Use real package names, not virtual
+# ones (dnsutils -> bind9-dnsutils): dpkg never reports a virtual package installed.
 apt_install() {
   local pkg missing=()
   for pkg in "$@"; do

@@ -1,0 +1,15 @@
+# Managed by `pi5 setup stack` (templates/homepage): edits here are overwritten.
+title: {{HOSTNAME}}
+theme: dark
+color: slate
+headerStyle: clean
+statusStyle: dot
+hideVersion: true
+disableUpdateCheck: true
+layout:
+  Server:
+    style: row
+    columns: 1
+  Services:
+    style: row
+    columns: 3

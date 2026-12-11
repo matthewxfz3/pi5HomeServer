@@ -3,7 +3,7 @@
 # shellcheck disable=SC2029,SC2016 # SSH strings intentionally expand locally / remotely
 
 # Doctor checks that verify this step (run after the step by setup, and by doctor).
-STEP_CHECKS_stack="containers pihole xray"
+STEP_CHECKS_stack="containers pihole xray beszel homepage tunnel_stats"
 
 build_clients_json() {
   local c k first=1 out="["
@@ -37,6 +37,67 @@ pihole_lists() {
   changed "Pi-hole: DoH/Private Relay blocklists applied"
 }
 
+# --- Beszel (ENABLE_BESZEL) -----------------------------------------------------
+beszel_url() { printf 'http://%s:%s\n' "$LAN_IP" "$BESZEL_PORT"; }
+
+# beszel_auth : prints "<token> <user id>" for BESZEL_USER, or fails.
+beszel_auth() {
+  local body
+  body=$(jq -nc --arg i "$BESZEL_USER" --arg p "$BESZEL_PASS" '{identity:$i,password:$p}')
+  curl -fsS -m 10 -X POST -H 'content-type: application/json' -d "$body" \
+    "$(beszel_url)/api/collections/users/auth-with-password" 2>/dev/null |
+    jq -re '"\(.token) \(.record.id)"'
+}
+
+# beszel_system : prints this Pi's system record (JSON) from the hub, or fails.
+beszel_system() {
+  local tok=$1
+  curl -fsS -m 10 -G -H "Authorization: $tok" --data-urlencode "filter=name='$HOSTNAME'" \
+    "$(beszel_url)/api/collections/systems/records" 2>/dev/null | jq -ce '.items[0] // empty'
+}
+
+# The hub creates its SSH key on first start; the agent trusts its public half
+# (KEY_FILE), then the Pi is added to the hub as a system at 127.0.0.1:45876.
+beszel_setup() {
+  local t=0 auth tok uid body
+  while [[ ! -s "$PI5_DIR/data/beszel/id_ed25519" ]] || ! curl -fsS -m 3 -o /dev/null "$(beszel_url)/api/health" 2>/dev/null; do
+    if [[ $t -ge 90 ]]; then
+      warn "Beszel hub not up after 90s: pi5 logs beszel"
+      return 0
+    fi
+    sleep 3
+    t=$((t + 3))
+  done
+  put_file "$PI5_DIR/data/beszel-agent/hub.pub" 644 < <(ssh-keygen -y -f "$PI5_DIR/data/beszel/id_ed25519")
+  if [[ $LAST_CHANGED -eq 1 ]]; then compose restart beszel-agent >/dev/null; fi
+  if ! auth=$(beszel_auth); then
+    warn "Beszel: cannot log in as $BESZEL_USER. The login is created on the hub's first start only;"
+    warn "  to start over: pi5 down, then delete $PI5_DIR/data/beszel, then pi5 setup stack"
+    return 0
+  fi
+  tok=${auth% *}
+  uid=${auth#* }
+  if beszel_system "$tok" >/dev/null; then return 0; fi
+  body=$(jq -nc --arg n "$HOSTNAME" --arg u "$uid" '{name:$n,host:"127.0.0.1",port:"45876",users:[$u]}')
+  if curl -fsS -m 10 -o /dev/null -X POST -H "Authorization: $tok" -H 'content-type: application/json' \
+    -d "$body" "$(beszel_url)/api/collections/systems/records"; then
+    changed "Beszel: added $HOSTNAME to the hub"
+  else
+    warn "Beszel: could not add $HOSTNAME to the hub; add it in the UI (host 127.0.0.1, port 45876)"
+  fi
+}
+
+# --- Homepage (ENABLE_HOMEPAGE) --------------------------------------------------
+homepage_config() {
+  local f n=0
+  mkdir -p "$PI5_DIR/data/homepage"
+  for f in "$PI5_DIR"/templates/homepage/*; do
+    put_file "$PI5_DIR/data/homepage/${f##*/}" 644 < <(render "$f")
+    n=$((n + LAST_CHANGED))
+  done
+  [[ $n -eq 0 ]]
+}
+
 wait_healthy() {
   local name=$1 secs=${2:-120} t=0 st
   while :; do
@@ -53,18 +114,30 @@ wait_healthy() {
 
 step_stack() {
   validate_config --strict || die "fix the config first: run 'pi5 init' on your Mac, then 'pi5 push'"
-  apt_install jq curl dnsutils
+  apt_install jq curl bind9-dnsutils openssh-client
   valid_ip "$LAN_IP" || die "LAN_IP unknown ('$LAN_IP')"
   mkdir -p "$PI5_DIR/data/xray" "$PI5_DIR/data/pihole"
+  if is_yes "$ENABLE_BESZEL"; then mkdir -p "$PI5_DIR/data/beszel" "$PI5_DIR/data/beszel-agent"; fi
   XRAY_CLIENTS_JSON=$(build_clients_json)
   export XRAY_CLIENTS_JSON
   local xray_changed cfg
   cfg=$(render "$PI5_DIR/templates/xray.json.tmpl" | jq .) || die "rendered Xray config is not valid JSON"
   put_file "$PI5_DIR/data/xray/config.json" 644 < <(printf '%s\n' "$cfg")
   xray_changed=$LAST_CHANGED
+  local homepage_changed=0
+  if is_yes "$ENABLE_HOMEPAGE" && ! homepage_config; then homepage_changed=1; fi
   log "Starting containers (first run downloads images; this can take a few minutes)"
   compose up -d --remove-orphans --quiet-pull
   if [[ $xray_changed -eq 1 ]]; then compose restart xray >/dev/null; fi
+  if [[ $homepage_changed -eq 1 ]]; then compose restart homepage >/dev/null; fi
+  local unlimited
+  if memory_cgroup_on && unlimited=$(unlimited_containers) && [[ -n "$unlimited" ]]; then
+    # shellcheck disable=SC2086 # one argument per service (container_name == service name)
+    compose up -d --force-recreate --quiet-pull $unlimited
+    changed "memory limits applied to: ${unlimited% }"
+  fi
+  if is_yes "$ENABLE_BESZEL"; then beszel_setup; fi
+  tstats_units
   wait_healthy pihole 180 || true
   pihole_lists
   ok "stack running: $(docker ps --format '{{.Names}}' | tr '\n' ' ')"
@@ -74,6 +147,7 @@ check_containers() {
   local want="xray pihole" c st mem
   if is_yes "$ENABLE_BESZEL"; then want="$want beszel beszel-agent"; fi
   if is_yes "$ENABLE_KUMA"; then want="$want uptime-kuma"; fi
+  if is_yes "$ENABLE_HOMEPAGE"; then want="$want homepage homepage-socket"; fi
   for c in $want; do
     st=$(docker inspect -f '{{.State.Status}}{{if .State.Health}}/{{.State.Health.Status}}{{end}}' "$c" 2>/dev/null || echo missing)
     case "$st" in
@@ -135,5 +209,34 @@ check_xray() {
     report PASS reality-dest "$REALITY_SNI speaks TLS 1.3"
   else
     report FAIL reality-dest "$REALITY_SNI unreachable over TLS 1.3" "pick another REALITY_DEST/REALITY_SNI"
+  fi
+}
+
+check_beszel() {
+  is_yes "$ENABLE_BESZEL" || return 0
+  local auth sys st
+  if ! auth=$(beszel_auth); then
+    report FAIL beszel "hub at $(beszel_url) refused login for $BESZEL_USER" "pi5 logs beszel ; pi5 setup stack"
+    return 0
+  fi
+  if ! sys=$(beszel_system "${auth% *}"); then
+    report FAIL beszel "$HOSTNAME is not added to the hub" "pi5 setup stack"
+    return 0
+  fi
+  st=$(jq -r .status <<<"$sys")
+  case "$st" in
+  up) report PASS beszel "$(jq -r '"agent up: cpu \(.info.cpu)%, mem \(.info.mp)%, disk \(.info.dp)%"' <<<"$sys")" ;;
+  pending) report WARN beszel "agent not connected yet (first contact takes up to a minute)" "wait, then: pi5 doctor" ;;
+  *) report FAIL beszel "agent is '$st'" "pi5 logs beszel-agent ; pi5 setup stack" ;;
+  esac
+}
+
+check_homepage() {
+  is_yes "$ENABLE_HOMEPAGE" || return 0
+  local url="http://$LAN_IP:$HOMEPAGE_PORT"
+  if curl -fsS -o /dev/null -m 10 "$url/" 2>/dev/null; then
+    report PASS homepage "$url (LAN only)"
+  else
+    report FAIL homepage "dashboard not answering on $url" "pi5 logs homepage"
   fi
 }

@@ -19,7 +19,7 @@ jobs:
           set -a; . ./pi5.conf; set +a
           export LAN_IP=192.0.2.10 PIHOLE_PASS=ci
           docker compose -f compose.yml config -q
-          docker compose -f compose.yml --profile beszel --profile kuma config -q
+          docker compose -f compose.yml --profile beszel --profile kuma --profile homepage config -q
       - name: config check (defaults only)
         run: PI5_MODE=controller ./pi5 config check
       - name: secret scan

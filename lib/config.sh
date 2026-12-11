@@ -15,9 +15,14 @@ load_conf() {
   COMPOSE_PROFILES=""
   if is_yes "${ENABLE_BESZEL:-}"; then COMPOSE_PROFILES="beszel"; fi
   if is_yes "${ENABLE_KUMA:-}"; then COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}kuma"; fi
+  if is_yes "${ENABLE_HOMEPAGE:-}"; then COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}homepage"; fi
   local svc
   for svc in ${EXTRA_SERVICES:-}; do COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}$svc"; done
   export COMPOSE_PROFILES
+  # Beszel's AUTO_LOGIN takes the email of the account to sign in as.
+  BESZEL_AUTO_LOGIN_USER=""
+  if is_yes "${BESZEL_AUTO_LOGIN:-}"; then BESZEL_AUTO_LOGIN_USER=${BESZEL_USER:-}; fi
+  export BESZEL_AUTO_LOGIN_USER
   if is_yes "${BLOCK_DOH:-}"; then PIHOLE_SPECIAL_DOMAINS=true; else PIHOLE_SPECIAL_DOMAINS=false; fi
   export PIHOLE_SPECIAL_DOMAINS
 }
@@ -57,7 +62,7 @@ conf_keys() {
 }
 
 is_secret_key() {
-  local k=$1 re1='(_TOKEN|_PASS|_PRIVATE_KEY|_AGENT_KEY|_SHORT_ID)$' re2='_UUID(_|$)'
+  local k=$1 re1='(_TOKEN|_PASS|_PRIVATE_KEY|_SHORT_ID)$' re2='_UUID(_|$)'
   [[ "$k" =~ $re1 || "$k" =~ $re2 || "$k" == HEALTHCHECK_URL ]]
 }
 
@@ -104,7 +109,7 @@ validate_config() {
     if [[ -n "$strict" ]]; then _err "$1 is not set (run: pi5 init)"; else warn "$1 is not set (run: pi5 init)"; fi
   }
 
-  for k in BLOCK_DOH ENABLE_DUCKDNS SSH_PASSWORD_AUTH ENABLE_FAIL2BAN TCP_BBR DISABLE_BT WATCHDOG ENABLE_BESZEL ENABLE_KUMA; do
+  for k in BLOCK_DOH ENABLE_DUCKDNS SSH_PASSWORD_AUTH ENABLE_FAIL2BAN TCP_BBR DISABLE_BT WATCHDOG ENABLE_BESZEL BESZEL_AUTO_LOGIN ENABLE_KUMA ENABLE_HOMEPAGE; do
     v=${!k-}
     [[ "$v" == yes || "$v" == no ]] || _err "$k must be yes or no (got '$v')"
   done
@@ -127,13 +132,15 @@ validate_config() {
   local port_keys="XRAY_PORT SSH_PORT PIHOLE_WEB_PORT" lp
   if is_yes "${ENABLE_BESZEL-}"; then port_keys="$port_keys BESZEL_PORT"; fi
   if is_yes "${ENABLE_KUMA-}"; then port_keys="$port_keys KUMA_PORT"; fi
-  ports=" 53 "
+  if is_yes "${ENABLE_HOMEPAGE-}"; then port_keys="$port_keys HOMEPAGE_PORT"; fi
+  # 127.0.0.1 only: 2375 docker-socket-proxy, 45876 beszel-agent, 10085 Xray API, 9101 tunnel stats
+  ports=" 53 2375 45876 10085 9101 "
   for k in $port_keys; do
     v=${!k-}
     if ! [[ "$v" =~ ^[0-9]+$ ]] || [[ $v -lt 1 || $v -gt 65535 ]]; then
       _err "$k must be a port number 1-65535 (got '$v')"
     elif [[ "$ports" == *" $v "* ]]; then
-      _err "$k=$v conflicts with another port (53 is reserved for DNS)"
+      _err "$k=$v conflicts with another port (53, 2375, 9101, 10085 and 45876 are reserved)"
     else
       ports="$ports$v "
     fi
@@ -180,6 +187,13 @@ validate_config() {
   fi
   if is_yes "${ENABLE_DUCKDNS-}"; then
     [[ -n "${DUCKDNS_TOKEN-}" ]] || _miss DUCKDNS_TOKEN
+  fi
+  if is_yes "${ENABLE_BESZEL-}"; then
+    [[ "${BESZEL_USER-}" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] || _err "BESZEL_USER must be an email address (got '${BESZEL_USER-}')"
+    [[ -n "${BESZEL_PASS-}" ]] || _miss BESZEL_PASS
+  fi
+  if is_yes "${ENABLE_HOMEPAGE-}" && ! is_yes "${ENABLE_BESZEL-}"; then
+    _err "ENABLE_HOMEPAGE=yes needs ENABLE_BESZEL=yes (Homepage shows CPU, RAM and disk from Beszel)"
   fi
   if [[ -z "${HEALTHCHECK_URL-}" ]]; then
     warn "HEALTHCHECK_URL is not set: no alert if the Pi goes offline"

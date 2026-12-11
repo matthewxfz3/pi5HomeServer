@@ -16,5 +16,4 @@ REALITY_PUBLIC_KEY=
 REALITY_SHORT_ID=
 # XRAY_UUID_<client>=  one line per name in XRAY_CLIENTS
 
-# --- Optional -----------------------------------------------------------------
-# BESZEL_AGENT_KEY=               # copy from the Beszel hub UI when ENABLE_BESZEL=yes
+BESZEL_PASS=                      # Beszel hub login (BESZEL_USER in pi5.conf)

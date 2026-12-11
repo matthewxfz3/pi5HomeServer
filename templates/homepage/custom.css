@@ -1,0 +1,32 @@
+/* Managed by `pi5 setup stack` (templates/homepage): the health + history panel (custom.js). */
+#pi5-panel { margin: 0 2.25rem 1.5rem; color: rgb(226 232 240); font-size: 0.8rem; }
+#pi5-panel .pi5-h { font-size: 1.1rem; font-weight: 500; margin: 1.25rem 0 0.6rem; color: rgb(226 232 240); }
+#pi5-panel .pi5-card, #pi5-panel .pi5-chart { background: rgb(255 255 255 / 0.05); border-radius: 0.375rem; padding: 0.6rem 0.75rem; box-shadow: 0 1px 2px rgb(0 0 0 / 0.2); }
+#pi5-panel .pi5-muted { color: rgb(148 163 184); }
+#pi5-panel .pi5-row { display: grid; grid-template-columns: 0.9rem 9rem 7rem 1fr 6rem 5rem; align-items: center; padding: 0.25rem 0; }
+#pi5-panel .pi5-row + .pi5-row { border-top: 1px solid rgb(255 255 255 / 0.05); }
+#pi5-panel .pi5-dot { width: 0.55rem; height: 0.55rem; border-radius: 9999px; }
+#pi5-panel .pi5-dot.ok { background: rgb(16 185 129); }
+#pi5-panel .pi5-dot.warn { background: rgb(245 158 11); }
+#pi5-panel .pi5-dot.bad { background: rgb(239 68 68); }
+#pi5-panel .pi5-state.warn { color: rgb(245 158 11); }
+#pi5-panel .pi5-state.bad { color: rgb(239 68 68); }
+#pi5-panel .pi5-num { text-align: right; color: rgb(148 163 184); font-variant-numeric: tabular-nums; }
+#pi5-panel .pi5-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: 0.75rem; }
+#pi5-panel .pi5-chart-head { display: flex; justify-content: space-between; margin-bottom: 0.35rem; }
+#pi5-panel .pi5-val { font-variant-numeric: tabular-nums; }
+#pi5-panel .pi5-plot { position: relative; height: 5.5rem; }
+#pi5-panel .pi5-plot svg { width: 100%; height: 100%; display: block; overflow: visible; cursor: crosshair; }
+#pi5-panel .pi5-y { position: absolute; left: 0.2rem; font-size: 0.65rem; color: rgb(148 163 184 / 0.8); pointer-events: none; }
+#pi5-panel .pi5-y-hi { top: 0; }
+#pi5-panel .pi5-y-lo { bottom: 0; }
+#pi5-panel .pi5-line { fill: none; stroke: rgb(56 189 248); stroke-width: 1.5; }
+#pi5-panel .pi5-area { fill: rgb(56 189 248 / 0.12); }
+#pi5-panel .pi5-cursor { stroke: rgb(226 232 240 / 0.5); stroke-width: 1; }
+#pi5-panel .pi5-x { display: flex; justify-content: space-between; font-size: 0.65rem; color: rgb(148 163 184 / 0.8); margin-top: 0.2rem; }
+#pi5-panel .pi5-sub { font-size: 0.65rem; color: rgb(148 163 184); margin-top: 0.15rem; }
+@media (max-width: 640px) {
+  #pi5-panel { margin: 0 0.75rem 1rem; }
+  #pi5-panel .pi5-row { grid-template-columns: 0.9rem 1fr 6rem 4.5rem; }
+  #pi5-panel .pi5-row .pi5-muted, #pi5-panel .pi5-row .pi5-num:last-child { display: none; }
+}

@@ -49,6 +49,11 @@ services:
     restart: unless-stopped
     mem_limit: ${MEM_BESZEL:-96}m
     command: serve --http ${LAN_IP}:${BESZEL_PORT}
+    environment:
+      # First start only: creates the hub login (pi5 setup stack registers this Pi).
+      USER_EMAIL: ${BESZEL_USER:-admin@pi5.lan}
+      USER_PASSWORD: ${BESZEL_PASS:-}
+      AUTO_LOGIN: ${BESZEL_AUTO_LOGIN_USER:-} # BESZEL_AUTO_LOGIN=yes: skip the login page
     volumes:
       - ./data/beszel:/beszel_data
     logging: *logging
@@ -62,8 +67,9 @@ services:
     mem_limit: 48m
     environment:
       LISTEN: 127.0.0.1:45876
-      KEY: ${BESZEL_AGENT_KEY:-}
+      KEY_FILE: /hub/hub.pub # the hub's public key, written by pi5 setup stack
     volumes:
+      - ./data/beszel-agent:/hub:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
     logging: *logging
 
@@ -77,4 +83,46 @@ services:
       - ${LAN_IP}:${KUMA_PORT}:3001
     volumes:
       - ./data/uptime-kuma:/app/data
+    logging: *logging
+
+  # Dashboard: Beszel stats, Pi-hole stats, container status. Config is generated
+  # from templates/homepage by pi5 setup stack; secrets arrive as HOMEPAGE_VAR_*.
+  homepage:
+    profiles: [homepage]
+    image: ghcr.io/gethomepage/homepage:latest
+    container_name: homepage
+    network_mode: host
+    restart: unless-stopped
+    mem_limit: ${MEM_HOMEPAGE:-256}m
+    environment:
+      HOSTNAME: ${LAN_IP}
+      PORT: ${HOMEPAGE_PORT:-3000}
+      HOMEPAGE_ALLOWED_HOSTS: ${LAN_IP}:${HOMEPAGE_PORT:-3000},${HOSTNAME:-pi5}.local:${HOMEPAGE_PORT:-3000},localhost:${HOMEPAGE_PORT:-3000}
+      HOMEPAGE_VAR_PIHOLE_PASS: ${PIHOLE_PASS:-}
+      HOMEPAGE_VAR_BESZEL_PASS: ${BESZEL_PASS:-}
+    volumes:
+      - ./data/homepage:/app/config
+    # The image's own check probes 127.0.0.1, but HOSTNAME binds it to the LAN IP only.
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider -Y off http://${LAN_IP}:${HOMEPAGE_PORT:-3000}/api/healthcheck || exit 1"]
+      interval: 30s
+      timeout: 5s
+      start_period: 30s
+    depends_on: [homepage-socket]
+    logging: *logging
+
+  # Read-only Docker API for Homepage (container list/status only, no writes).
+  homepage-socket:
+    profiles: [homepage]
+    image: tecnativa/docker-socket-proxy:latest
+    container_name: homepage-socket
+    restart: unless-stopped
+    mem_limit: 64m # haproxy: ~45 MB RSS measured on a Pi 5
+    environment:
+      CONTAINERS: 1
+      POST: 0
+    ports:
+      - 127.0.0.1:2375:2375
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     logging: *logging

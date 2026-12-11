@@ -76,6 +76,10 @@ cmd_init() {
     set_conf_var PIHOLE_PASS "$(rand_alnum 20)"
     changed "generated PIHOLE_PASS"
   fi
+  if [[ -z "${BESZEL_PASS:-}" ]]; then
+    set_conf_var BESZEL_PASS "$(rand_alnum 20)"
+    changed "generated BESZEL_PASS"
+  fi
   if [[ -z "${REALITY_PRIVATE_KEY:-}" || -z "${REALITY_PUBLIC_KEY:-}" ]]; then
     keys=$(gen_x25519)
     set_conf_var REALITY_PRIVATE_KEY "${keys% *}"
@@ -108,7 +112,7 @@ cmd_init() {
   ask HEALTHCHECK_URL "Healthchecks.io ping URL (Enter to skip)"
   chmod 600 "$PI5_LOCAL_CONF"
   ok "config ready (secrets masked):"
-  cmd_config show | grep -E '^(DUCKDNS|HEALTHCHECK|PIHOLE_PASS|REALITY|XRAY_UUID)' | sed 's/^/      /' || true
+  cmd_config show | grep -E '^(DUCKDNS|HEALTHCHECK|PIHOLE_PASS|BESZEL_PASS|REALITY|XRAY_UUID)' | sed 's/^/      /' || true
   validate_config >/dev/null 2>&1 || true
 }
 

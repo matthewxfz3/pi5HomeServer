@@ -233,10 +233,15 @@ All from the Mac (`./pi5 …`, or put the repo on your `PATH`):
 | `pi5 update` | Pull new container images and restart. OS security updates are automatic. |
 | `pi5 backup` | Back up config and data to `./backups/` on your Mac. **Do this after setup.** |
 | `pi5 restore <file>` | Restore onto a freshly set-up Pi |
-| `pi5 tunnel` | Open the Pi-hole admin at <http://localhost:8080/admin> through SSH |
+| `pi5 tunnel` | Open the Pi-hole admin at <http://localhost:8080/admin> through SSH (and the dashboard at <http://localhost:3000>, if enabled) |
 | `pi5 ssh` | Shell on the Pi |
 | `pi5 bench` | Measures DNS speed and upload speed. Upload speed is the tunnel's speed limit. |
 | `pi5 debug bundle` | Diagnostics with secrets redacted, copied to `./backups/` |
+
+**Optional dashboard:**
+1. Add `ENABLE_BESZEL=yes` and `ENABLE_HOMEPAGE=yes` to `pi5.local.conf`.
+2. Run `pi5 init`, then `pi5 setup firewall stack`.
+3. Open `http://<pi-ip>:3000`. It shows CPU, RAM, disk, temperature, Pi-hole stats and container status. See the README's *Dashboard* section.
 
 **Changing settings:**
 1. Edit `pi5.local.conf` on the Mac.

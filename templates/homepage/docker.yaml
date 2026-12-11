@@ -1,0 +1,4 @@
+# Managed by `pi5 setup stack`: read-only Docker API (homepage-socket in compose.yml).
+local:
+  host: 127.0.0.1
+  port: 2375

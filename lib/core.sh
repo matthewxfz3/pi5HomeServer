@@ -133,6 +133,8 @@ render() {
   local content var val
   content=$(cat "$1")
   for var in $(grep -o '{{[A-Za-z0-9_]*}}' "$1" | sort -u | tr -d '{}'); do
+    # Homepage substitutes {{HOMEPAGE_VAR_*}} from its own env: keeps secrets out of files.
+    [[ "$var" == HOMEPAGE_VAR_* ]] && continue
     val=${!var-}
     content=${content//"{{$var}}"/$val}
   done

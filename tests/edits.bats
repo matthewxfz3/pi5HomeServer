@@ -88,3 +88,20 @@ setup() {
   [ "$(wc -l <"$T/root/boot/firmware/cmdline.txt" | tr -d ' ')" = 1 ]
   [ -f "$T/root/boot/firmware/cmdline.txt.pi5.bak" ]
 }
+
+@test "homepage templates: pi5 values filled in, HOMEPAGE_VAR_* secrets left for Homepage, valid YAML" {
+  fill_secrets
+  conf BESZEL_PASS=bz-secret-123
+  fn "LAN_IP=10.0.0.5; for f in '$REPO'/templates/homepage/*; do render \"\$f\"; echo '---'; done"
+  [ "$status" -eq 0 ]
+  [[ "$output" == *"url: http://10.0.0.5:8090"* && "$output" == *"url: http://10.0.0.5:8080"* ]]
+  [[ "$output" == *'password: "{{HOMEPAGE_VAR_BESZEL_PASS}}"'* && "$output" == *'key: "{{HOMEPAGE_VAR_PIHOLE_PASS}}"'* ]]
+  [[ "$output" != *bz-secret-123* && "$output" != *pw123* ]] # no secret lands in a file
+  [[ "$output" == *'const SYSTEM = "pi5";'* && "$output" == *'${location.hostname}:8090'* ]] # custom.js
+  [ -z "$(grep -o '{{[A-Za-z0-9_]*}}' <<<"$output" | grep -v HOMEPAGE_VAR_)" ]
+  if command -v yq >/dev/null; then
+    for f in "$REPO"/templates/homepage/*.yaml; do
+      fn "LAN_IP=10.0.0.5; render '$f'" && yq -e '.' <<<"$output" >/dev/null
+    done
+  fi
+}
