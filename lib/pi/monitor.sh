@@ -14,7 +14,7 @@ public_ip() { curl -fsS -m 5 https://api.ipify.org 2>/dev/null || true; }
 
 cmd_status() {
   local model temp thr
-  model=$(tr -d '\0' </proc/device-tree/model 2>/dev/null || uname -m)
+  model=$({ tr -d '\0' </proc/device-tree/model; } 2>/dev/null || uname -m) # not a Pi: CI
   temp=$(cpu_temp)
   thr=$(vc get_throttled)
   printf '%s%s%s  %s  up %s\n' "$C_BLD" "$(hostname)" "$C_OFF" "$model" "$(uptime -p 2>/dev/null | sed 's/^up //')"

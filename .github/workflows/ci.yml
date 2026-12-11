@@ -75,7 +75,7 @@ jobs:
           sudo -E ./pi5 status
           sudo -E ./pi5 heartbeat
           sudo -E ./pi5 backup /tmp/pi5-backups
-          tar -tzf /tmp/pi5-backups/*.tar.gz | grep -q data/xray/config.json
+          sudo tar -tzf /tmp/pi5-backups/*.tar.gz | grep -q data/xray/config.json # backup is root-only (0600: holds secrets)
       - name: debug bundle on failure
         if: failure()
         run: sudo -E ./pi5 debug bundle || true; sudo docker logs pihole || true; sudo docker logs xray || true
