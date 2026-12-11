@@ -58,8 +58,28 @@ check_heartbeat() {
   fi
 }
 
+# net_recover : no default route (e.g. a Wi-Fi re-key failed and NetworkManager gave up with
+# "no-secrets", which it never retries by itself): bring the saved connections back up.
+net_recover() {
+  have nmcli || return 0
+  [[ -z "$(ip -4 route show default 2>/dev/null)" ]] || return 0
+  local con type auto
+  warn "no default route: reconnecting the network"
+  while IFS=: read -r con type auto; do
+    [[ "$auto" == yes && ("$type" == 802-3-ethernet || "$type" == 802-11-wireless) ]] || continue
+    if nmcli --wait 45 connection up "$con" >/dev/null 2>&1; then
+      ok "network back: $con"
+      return 0
+    fi
+  done < <(nmcli -g NAME,TYPE,AUTOCONNECT connection show 2>/dev/null)
+  warn "could not reconnect (no saved connection came up)"
+}
+
 cmd_heartbeat() {
   local out rc=0 ts
+  net_recover
+  # /run is emptied by a reboot: re-serve the Drive card's status (and a current "mounted").
+  if is_yes "${ENABLE_GDRIVE:-}"; then publish_gdrive_status || true; fi
   out=$(cmd_doctor --quiet 2>&1) || rc=$?
   ts=$(date '+%F %T')
   mkdir -p "$PI5_STATE_DIR"

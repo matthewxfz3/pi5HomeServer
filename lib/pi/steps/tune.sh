@@ -35,6 +35,19 @@ wifi_decision() {
   echo yes
 }
 
+# wifi_harden : the Wi-Fi connection in use gets no power saving (brcmfmac drops links with it)
+# and unlimited reconnect attempts. Takes effect on its next (re)connect.
+wifi_harden() {
+  if [[ -n "$PI5_ROOT" ]] || ! have nmcli; then return 0; fi
+  local con
+  con=$(nmcli -g GENERAL.CONNECTION device show wlan0 2>/dev/null || true)
+  [[ -n "$con" ]] || return 0
+  if [[ "$(nmcli -g 802-11-wireless.powersave,connection.autoconnect-retries connection show "$con" | paste -sd' ')" != "disable 0" ]]; then
+    nmcli connection modify "$con" 802-11-wireless.powersave disable connection.autoconnect-retries 0
+    changed "Wi-Fi '$con': power saving off, reconnects without limit"
+  fi
+}
+
 step_tune() {
   write_sysctl
   local cfg lines="[all]" wifi s
@@ -49,7 +62,10 @@ step_tune() {
   else
     info "no /boot/firmware/config.txt (not a Raspberry Pi?): skipping boot settings"
   fi
-  if [[ "$wifi" == yes ]]; then ok "Wi-Fi will be off after reboot"; else info "Wi-Fi stays on: ${wifi#no:}"; fi
+  if [[ "$wifi" == yes ]]; then ok "Wi-Fi will be off after reboot"; else
+    info "Wi-Fi stays on: ${wifi#no:}"
+    wifi_harden
+  fi
 
   if is_yes "$WATCHDOG"; then
     put_file "$(p /etc/systemd/system.conf.d/pi5-watchdog.conf)" 644 <<EOF
