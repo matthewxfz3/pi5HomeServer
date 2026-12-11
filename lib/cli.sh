@@ -34,6 +34,8 @@ Monitor
   top                     btop
   logs [svc] [-f]         container or service logs (svc: xray, pihole, setup, heartbeat, ddns, ssh)
   tunnel-stats            tunnel connections, traffic, DNS: last 6 h (JSON; ENABLE_HOMEPAGE)
+  trader [sub]            paper-trading agent: status|run-now [--dry-run]|pause|resume|logs
+  archive [sub]           Google Drive archive: status|run [--dry-run] (ENABLE_GDRIVE)
 
 Debug
   doctor [--quiet]        health checks with fixes
@@ -95,7 +97,7 @@ controller_main() {
     sync_ssh_port
     return $rc
     ;;
-  up | down | restart | status | monitor | top | logs | doctor | shell | bench | heartbeat | ddns | tunnel-stats)
+  up | down | restart | status | monitor | top | logs | doctor | shell | bench | heartbeat | ddns | tunnel-stats | trader | archive)
     ensure_alias
     auto_push
     remote "$cmd" "$@"
@@ -127,6 +129,8 @@ node_main() {
   heartbeat) cmd_heartbeat ;;
   ddns) cmd_ddns ;;
   tunnel-stats) cmd_tunnel_stats "$@" ;;
+  trader) cmd_trader "$@" ;;
+  archive) cmd_archive "$@" ;;
   debug) cmd_debug "$@" ;;
   shell)
     [[ -n "${1:-}" ]] || die "usage: pi5 shell <container>"

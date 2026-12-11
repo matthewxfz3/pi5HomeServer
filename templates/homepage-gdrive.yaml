@@ -1,0 +1,20 @@
+    - Drive archive:
+        icon: mdi-google-drive
+        description: old history moved off the SD card daily at {{GDRIVE_ARCHIVE_AT}}, {{GDRIVE_DAILY_UPLOAD_GB}} GB/day max
+        # Written by `pi5 archive run` (lib/pi/archive.sh), served by pi5-stats-http on 127.0.0.1.
+        widget:
+          type: customapi
+          url: http://127.0.0.1:9101/gdrive.json
+          refreshInterval: 300000
+          mappings:
+            - field: uploaded_today
+              label: Uploaded today
+              format: bytes
+            - field: deferred_files
+              label: Waiting
+              format: number
+            - field: last_run
+              label: Last run
+              format: relativeDate
+            - field: mounted
+              label: Mounted

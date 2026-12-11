@@ -172,6 +172,127 @@ What setup does:
 
 Cost: about 260 MB more RAM, measured on a Pi 5: Homepage 165, socket proxy 45, Beszel hub 35, agent 17.
 
+## Trading agent (optional, paper only)
+
+An AI agent that trades an **Alpaca paper account** (fake money) in AI-sector stocks, so you can watch how it does over time. The Alpaca endpoint is hard-coded to `paper-api.alpaca.markets`, so the agent cannot place real-money orders.
+
+When it runs: twice per market day, `TRADER_RUN_OFFSET_MIN` (default 30) minutes after the open and before the close, in New York time. It reads Alpaca's calendar, so holidays are skipped and half-days are handled. A slot that was missed (for example, the Pi was off) is run late only while the market is still open.
+
+Each run:
+1. **Pick.** Gemini proposes up to `TRADER_MAX_PICKS` AI-sector tickers, starting from a seed list (NVDA, MSFT, GOOGL, META, AMZN, ANT, AMD, AVGO, TSM, …). Each pick is checked against Alpaca: it must be active and tradable.
+2. **Analyze.** [TradingAgents](https://github.com/TauricResearch/TradingAgents) (pinned to v0.7.1) rates each held stock and each pick: Buy, Overweight, Hold, Underweight or Sell. Held stocks are rated first.
+3. **Decide.** One Gemini call turns the ratings into a target weight per stock. A negative weight means a short.
+4. **Clamp.** Code then enforces hard limits:
+   - no more than `TRADER_MAX_POSITION_PCT` (default 20%) of equity in any one stock;
+   - gross exposure at most `TRADER_MAX_GROSS_PCT` (150%); net exposure between −50% and +100%;
+   - at most 10 positions;
+   - shorts only on easy-to-borrow stocks, in whole shares;
+   - after a 5% loss in a day, or a 15% drop from the peak, the agent may only shrink positions.
+5. **Trade.** Market orders for the difference, sells and covers first. Changes under $200 are skipped. Every order has a fixed client order ID, so a repeated run never places an order twice.
+
+Every run is saved to `data/trader/runs/<date>-<open|close>.json`: picks, ratings with reasons, targets, orders and fills, the account before and after, and the cost.
+
+**Gemini budget.** Google reports no spend per API key, so the agent prices every call itself: tokens × the rates in [`trader/prices.json`](trader/prices.json). It logs each call to `data/trader/usage.jsonl`.
+- Each run may spend at most what is left of `TRADER_BUDGET_USD` (default $50 a month), divided by the runs left in the month.
+- At the monthly cap it stops analyzing and trading until the next month.
+- One stock costs about $0.07 with `gemini-3.5-flash-lite`.
+- As a backstop, set a spend cap on the AI Studio Spend page too.
+- Update `prices.json` when Google changes prices. Gemini 3.8 Flash prices change on 1 January 2027.
+
+```bash
+# pi5.local.conf (Mac)
+ENABLE_TRADER=yes
+ALPACA_API_KEY=PK...          # paper account keys
+ALPACA_API_SECRET=...
+GEMINI_KEY=...                # AI Studio key
+```
+
+Then run `pi5 setup stack`. The first time, it builds the `pi5-trader` image on the Pi, which takes a few minutes.
+
+With `ENABLE_HOMEPAGE=yes`, the dashboard gets a **Trading agent** section showing:
+- equity, today's P&L, and P&L since the start compared with SPY;
+- Gemini spend against the budget;
+- an equity curve against SPY;
+- positions;
+- each run's actions, with reasons.
+
+| Command | What it does |
+| --- | --- |
+| `pi5 trader status` | Account, positions, spend, next run |
+| `pi5 trader run-now [--dry-run] [--max-tickers N]` | Run once now. `--dry-run` plans orders without sending them. |
+| `pi5 trader pause` / `resume` | Keep analyzing, but log orders without sending them. Same as `TRADER_PAUSE=yes`. |
+| `pi5 trader logs` | Follow the container log |
+
+**When something goes wrong**, the agent reports it in four places:
+- the dashboard section, as a red or amber box;
+- the Status field on the Trading card;
+- the container's Docker health, so the dot turns red in Homepage and in the Containers list;
+- `pi5 doctor`, as FAIL or WARN.
+
+Errors:
+- the scheduler loop fails, with a count of how many times;
+- the last run failed;
+- a scheduled run was missed by more than 20 minutes;
+- a run is stuck for more than 45 minutes;
+- the scheduler has stopped updating.
+
+Warnings:
+- the agent is paused;
+- the budget is reached;
+- Gemini calls have no price in `prices.json`.
+
+Each run also keeps the warnings it logged, grouped and counted. The dashboard lists them under each run.
+
+Cost: about 30 MB of RAM idle and about 250 MB during a run (limit `MEM_TRADER=768`).
+
+**Agent log tab.** With the trader on, Homepage gets a second tab, **Agent log**, for checking how the agent decides.
+
+It shows a scorecard of the last 30 days: every real call, priced now. A Buy or Overweight call counts as right if the stock went up, Sell or Underweight if it went down, and Hold if it moved less than 2%. Calls are grouped by rating, with the hit rate and average move.
+
+Each run's full detail is there too:
+- the picks and why they were chosen;
+- each rating, with the target weight before and after the limits and the price at the time;
+- orders, notes and log warnings;
+- Gemini calls and cost, by stage and by stock.
+
+The three newest runs also keep:
+- every TradingAgents stage's report for each stock: analysts, bull/bear debate, trader, risk team, final decision;
+- the run's own log.
+
+The scheduler's recent log lines are at the bottom. The data is the trader's `log.json`, on `127.0.0.1:9102` and read through Homepage's proxy. Each run's details are saved in `data/trader/runs/<run>/`.
+
+This is an experiment, not investment advice. Paper fills are simulated and ignore slippage and market impact.
+
+## Google Drive archive (optional)
+
+Once a day, history older than `GDRIVE_KEEP_DAYS` (default 30) moves from the SD card to a Google Drive folder. That covers trader runs, research reports and TradingAgents' logs. The folder is also mounted read-only at `/mnt/gdrive` for browsing.
+
+```bash
+# pi5.local.conf (Mac)
+ENABLE_GDRIVE=yes
+GOOGLE_DRIVE_CLIENT_ID=...apps.googleusercontent.com   # OAuth client, type "Desktop app"
+GOOGLE_DRIVE_CLIENT_SECRET=...
+GOOGLE_DRIVE_FOLDER_ID=...                              # from the folder's URL
+GOOGLE_DRIVE_TOKEN='{...}'                              # rclone authorize drive <client_id> <client_secret>
+```
+
+Then run `pi5 setup archive`.
+
+How it signs in: rclone acts as you, with an OAuth token. A service account can't be used, because Google gives it no storage in a personal Drive ("Service Accounts do not have storage quota").
+
+If the OAuth consent screen's publishing status is **Testing**, Google expires the token after 7 days. Set it to **In production**; an unverified app is fine for your own use. If the token does expire, the archive run fails, `pi5 doctor` shows `gdrive-archive` FAIL, and you get a new token with `rclone authorize`.
+
+Limits, to keep the load on Google low:
+- **Upload cap:** at most `GDRIVE_DAILY_UPLOAD_GB` per calendar day (default 256; Google allows 750). Uploads are counted in `/var/lib/pi5/gdrive-uploads`. Files beyond the cap wait for the next day, oldest first.
+- **Rate limits:** `GDRIVE_TPS` API calls per second (default 4), `GDRIVE_BWLIMIT` upload speed (default 8 MB/s), and 2 transfers at a time.
+- **Low priority:** the job runs at idle priority, daily at `GDRIVE_ARCHIVE_AT` (03:30) with up to 15 minutes of random delay.
+- **Read-only mount:** caches folder listings for 30 minutes, makes at most 2 API calls per second, and can't upload around the cap.
+- **Disk pressure:** when the disk passes `GDRIVE_DISK_HIGH_PCT` (80%), history older than 1 day is moved as well.
+- **Market-data cache:** TradingAgents' cache can be downloaded again, so it is pruned locally, not uploaded.
+- **Backups:** `pi5 backup` archives include `pi5.local.conf` with all your keys. They are uploaded only with `GDRIVE_BACKUPS=yes`.
+
+Commands: `pi5 archive status` and `pi5 archive run [--dry-run]`. The dashboard has a **Drive archive** card, and `pi5 doctor` checks the mount and the last run.
+
 ## Development
 
 ```bash

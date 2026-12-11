@@ -20,6 +20,8 @@ step_docker() {
     APT_UPDATED=0
     apt_install docker-ce docker-ce-cli containerd.io docker-compose-plugin
   fi
+  # BuildKit for compose build (the trader image); CI runners ship their own buildx.
+  if ! docker buildx version >/dev/null 2>&1; then apt_install docker-buildx-plugin; fi
   local cur new
   cur=$(cat /etc/docker/daemon.json 2>/dev/null || echo '{}')
   new=$(jq -S --arg s "$DOCKER_LOG_SIZE" --arg f "$DOCKER_LOG_FILES" \

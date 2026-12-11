@@ -1,0 +1,10 @@
+[Unit]
+Description=pi5: daily Google Drive archive at {{GDRIVE_ARCHIVE_AT}}
+
+[Timer]
+OnCalendar=*-*-* {{GDRIVE_ARCHIVE_AT}}:00
+RandomizedDelaySec=15min
+Persistent=true
+
+[Install]
+WantedBy=timers.target

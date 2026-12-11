@@ -1,0 +1,20 @@
+[Unit]
+Description=pi5: Google Drive archive folder, read-only at {{GDRIVE_MOUNT}}
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=notify
+# Read-only: uploads go only through `pi5 archive run`, which enforces the daily cap.
+# Few API calls: 2/s at most, directory listings cached 30 min, change polling every 5 min.
+ExecStart=/usr/bin/rclone mount gd: {{GDRIVE_MOUNT}} --config {{RCLONE_CONF}} \
+  --read-only --allow-other --umask 022 --vfs-cache-mode off \
+  --dir-cache-time 30m --poll-interval 5m --tpslimit 2 --tpslimit-burst 2 --bwlimit 8M
+ExecStop=/bin/fusermount3 -uz {{GDRIVE_MOUNT}}
+Restart=on-failure
+RestartSec=60
+Nice=10
+MemoryMax=256M
+
+[Install]
+WantedBy=multi-user.target

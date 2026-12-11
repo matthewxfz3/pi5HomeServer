@@ -19,7 +19,7 @@ jobs:
           set -a; . ./pi5.conf; set +a
           export LAN_IP=192.0.2.10 PIHOLE_PASS=ci
           docker compose -f compose.yml config -q
-          docker compose -f compose.yml --profile beszel --profile kuma --profile homepage config -q
+          docker compose -f compose.yml --profile beszel --profile kuma --profile homepage --profile trader config -q
       - name: config check (defaults only)
         run: PI5_MODE=controller ./pi5 config check
       - name: secret scan
@@ -38,6 +38,8 @@ jobs:
           if [ "$RUNNER_OS" = macOS ]; then brew install bats-core openssl jq
           else sudo apt-get update -qq && sudo apt-get install -y -qq bats jq; fi
       - run: bats tests/
+      - name: trader unit tests (stdlib only)
+        run: cd trader && python3 -m unittest discover -v -s tests -t .
 
   integration:
     # Real install of the Docker stack on an arm64 Linux host (closest to a Pi 5).

@@ -1,0 +1,13 @@
+[Unit]
+Description=pi5: move old history to the Google Drive archive (daily cap, rate limited)
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart={{PI5_DIR}}/pi5 archive run
+Nice=19
+IOSchedulingClass=idle
+MemoryMax=256M
+# 256 GB at 8 MB/s is about 9 hours.
+TimeoutStartSec=20h

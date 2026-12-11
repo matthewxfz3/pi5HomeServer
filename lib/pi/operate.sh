@@ -21,10 +21,10 @@ cmd_backup() {
   ts=$(date +%Y%m%d-%H%M%S)
   mkdir -p "$dest"
   file="$dest/pi5-backup-$ts.tar.gz"
-  for d in data/xray data/pihole data/beszel data/uptime-kuma; do
+  for d in data/xray data/pihole data/beszel data/uptime-kuma data/trader; do
     if [[ -d "$PI5_DIR/$d" ]]; then items+=("$d"); fi
   done
-  tar -czf "$file" -C "$PI5_DIR" --exclude 'data/pihole/pihole-FTL.db*' "${items[@]}"
+  tar -czf "$file" -C "$PI5_DIR" --exclude 'data/pihole/pihole-FTL.db*' --exclude 'data/trader/tradingagents/cache' "${items[@]}"
   chmod 600 "$file"
   ok "backup: $file ($(du -h "$file" | cut -f1))"
   if [[ -n "${BACKUP_DEST:-}" ]]; then

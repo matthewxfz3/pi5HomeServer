@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # scripts/check.sh: everything CI checks, in one command.
-#   scripts/check.sh          shellcheck + shfmt + project lint + bats
+#   scripts/check.sh          shellcheck + shfmt + project lint + trader unit tests + bats
 #   scripts/check.sh --fast   skip bats (used by the pre-commit hook)
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -26,6 +26,9 @@ echo "==> shfmt"
 shfmt -i 2 -d $files
 echo "==> lint"
 scripts/lint.sh
+echo "==> trader (python unit tests: risk limits, orders, schedule, cost)"
+need python3 python
+(cd trader && python3 -m unittest discover -q -s tests -t .)
 if [[ $fast -eq 0 ]]; then
   need bats bats-core
   echo "==> bats"

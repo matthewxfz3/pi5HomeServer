@@ -17,3 +17,16 @@ REALITY_SHORT_ID=
 # XRAY_UUID_<client>=  one line per name in XRAY_CLIENTS
 
 BESZEL_PASS=                      # Beszel hub login (BESZEL_USER in pi5.conf)
+
+# --- Trading agent (ENABLE_TRADER=yes): paper keys from https://app.alpaca.markets (Paper),
+# Gemini key from https://aistudio.google.com/apikey
+# ALPACA_API_KEY=
+# ALPACA_API_SECRET=
+# GEMINI_KEY=
+
+# Google Drive archive (ENABLE_GDRIVE=yes): an OAuth client (Desktop app) from Google Cloud,
+# the folder's ID (from its URL), and a token from: rclone authorize drive <client_id> <client_secret>
+# GOOGLE_DRIVE_CLIENT_ID=
+# GOOGLE_DRIVE_CLIENT_SECRET=
+# GOOGLE_DRIVE_FOLDER_ID=
+# GOOGLE_DRIVE_TOKEN='{"access_token":"...","refresh_token":"...",...}'

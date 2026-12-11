@@ -38,7 +38,7 @@ APT_UPDATED=0
 
 # Setup steps, in the order they run. Each has lib/pi/steps/<name>.sh defining
 # step_<name> and STEP_CHECKS_<name> (tests/structure.bats enforces this).
-PI5_SETUP_STEPS="base memory storage ssh firewall tune docker stack heartbeat"
+PI5_SETUP_STEPS="base memory storage ssh firewall tune docker stack heartbeat archive"
 
 # Every module is listed here (tests/structure.bats checks none is missing).
 # shellcheck source=lib/net.sh
@@ -79,12 +79,18 @@ source "$PI5_DIR/lib/pi/steps/docker.sh"
 source "$PI5_DIR/lib/pi/steps/stack.sh"
 # shellcheck source=lib/pi/steps/heartbeat.sh
 source "$PI5_DIR/lib/pi/steps/heartbeat.sh"
+# shellcheck source=lib/pi/steps/archive.sh
+source "$PI5_DIR/lib/pi/steps/archive.sh"
 # shellcheck source=lib/pi/operate.sh
 source "$PI5_DIR/lib/pi/operate.sh"
 # shellcheck source=lib/pi/monitor.sh
 source "$PI5_DIR/lib/pi/monitor.sh"
 # shellcheck source=lib/pi/tunnelstats.sh
 source "$PI5_DIR/lib/pi/tunnelstats.sh"
+# shellcheck source=lib/pi/trader.sh
+source "$PI5_DIR/lib/pi/trader.sh"
+# shellcheck source=lib/pi/archive.sh
+source "$PI5_DIR/lib/pi/archive.sh"
 # shellcheck source=lib/pi/doctor.sh
 source "$PI5_DIR/lib/pi/doctor.sh"
 # shellcheck source=lib/pi/debug.sh

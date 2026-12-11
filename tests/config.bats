@@ -118,6 +118,29 @@ setup() {
   grep -qE '^BESZEL_PASS=[A-Za-z0-9]{20}$' "$PI5_LOCAL_CONF"
 }
 
+@test "trader: needs the Alpaca and Gemini keys and sane limits" {
+  fill_secrets
+  conf ENABLE_TRADER=yes
+  run "$REPO/pi5" config check --strict
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"ALPACA_API_KEY is not set"* && "$output" == *"GEMINI_KEY is not set"* ]]
+  conf ALPACA_API_KEY=PKTEST ALPACA_API_SECRET=sec GEMINI_KEY=gk TRADER_MAX_GROSS_PCT=300
+  run "$REPO/pi5" config check --strict
+  [ "$status" -ne 0 ]
+  [[ "$output" == *"TRADER_MAX_GROSS_PCT must be 1-200"* ]]
+  conf TRADER_MAX_GROSS_PCT=150
+  run "$REPO/pi5" config check --strict
+  [ "$status" -eq 0 ]
+}
+
+@test "config show masks API keys and secrets" {
+  conf ALPACA_API_KEY=PKVISIBLEKEY1234 ALPACA_API_SECRET=supersecretvalue9876 GEMINI_KEY=AIzaGeminiKey5555
+  run "$REPO/pi5" config show
+  [ "$status" -eq 0 ]
+  [[ "$output" != *PKVISIBLEKEY* && "$output" != *supersecret* && "$output" != *AIzaGemini* ]]
+  [[ "$output" == *"****9876"* ]]
+}
+
 @test "router-managed DuckDNS needs the name but no token" {
   conf PIHOLE_PASS=pw REALITY_PRIVATE_KEY=a REALITY_PUBLIC_KEY=b REALITY_SHORT_ID=ab \
     XRAY_UUID_phone=11111111-2222-4333-8444-555555555555 XRAY_UUID_laptop=66666666-7777-4888-9999-000000000000

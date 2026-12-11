@@ -126,3 +126,31 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
     logging: *logging
+
+  # AI-sector paper-trading agent (ENABLE_TRADER). Alpaca PAPER endpoint is hard-coded in
+  # trader/pi5trader/settings.py; status for Homepage/doctor on the Pi's 127.0.0.1:9102.
+  trader:
+    profiles: [trader]
+    build: ./trader
+    image: pi5-trader:local
+    container_name: trader
+    restart: unless-stopped
+    mem_limit: ${MEM_TRADER:-768}m
+    environment:
+      TZ: ${TZ}
+      ALPACA_API_KEY: ${ALPACA_API_KEY:-}
+      ALPACA_SECRET_KEY: ${ALPACA_API_SECRET:-}
+      GOOGLE_API_KEY: ${GEMINI_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+      TRADER_BUDGET_USD: ${TRADER_BUDGET_USD:-50}
+      TRADER_MAX_PICKS: ${TRADER_MAX_PICKS:-5}
+      TRADER_MAX_POSITION_PCT: ${TRADER_MAX_POSITION_PCT:-20}
+      TRADER_MAX_GROSS_PCT: ${TRADER_MAX_GROSS_PCT:-150}
+      TRADER_ALLOW_SHORTS: ${TRADER_ALLOW_SHORTS:-yes}
+      TRADER_RUN_OFFSET_MIN: ${TRADER_RUN_OFFSET_MIN:-30}
+      TRADER_PAUSE: ${TRADER_PAUSE:-no}
+    ports:
+      - 127.0.0.1:9102:9102
+    volumes:
+      - ./data/trader:/data
+    logging: *logging

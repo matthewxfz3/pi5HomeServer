@@ -9,7 +9,8 @@ disableUpdateCheck: true
 layout:
   Server:
     style: row
-    columns: 1
+    columns: 1{{HOMEPAGE_TAB_HOME}}
   Services:
     style: row
-    columns: 3
+    columns: 3{{HOMEPAGE_TAB_HOME}}
+{{HOMEPAGE_TRADER_LAYOUT}}

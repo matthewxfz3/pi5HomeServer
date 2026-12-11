@@ -46,3 +46,5 @@
             - field: now.dns
               label: DNS / min
               format: number
+{{HOMEPAGE_GDRIVE_SERVICE}}
+{{HOMEPAGE_TRADER_GROUP}}

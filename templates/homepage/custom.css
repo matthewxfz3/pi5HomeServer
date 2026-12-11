@@ -25,8 +25,83 @@
 #pi5-panel .pi5-cursor { stroke: rgb(226 232 240 / 0.5); stroke-width: 1; }
 #pi5-panel .pi5-x { display: flex; justify-content: space-between; font-size: 0.65rem; color: rgb(148 163 184 / 0.8); margin-top: 0.2rem; }
 #pi5-panel .pi5-sub { font-size: 0.65rem; color: rgb(148 163 184); margin-top: 0.15rem; }
+/* Trading agent */
+#pi5-panel .pi5-alert { border-left: 3px solid; border-radius: 0.375rem; padding: 0.5rem 0.75rem; margin-bottom: 0.75rem; font-size: 0.8rem; }
+#pi5-panel .pi5-alert.bad { border-color: rgb(239 68 68); background: rgb(239 68 68 / 0.12); }
+#pi5-panel .pi5-alert.warn { border-color: rgb(245 158 11); background: rgb(245 158 11 / 0.12); }
+#pi5-panel .pi5-alert-head { font-weight: 600; margin-bottom: 0.2rem; }
+#pi5-panel .pi5-health { font-size: 0.75rem; margin: -0.25rem 0 0.6rem; }
+#pi5-panel .pi5-health .pi5-dot { display: inline-block; margin-right: 0.35rem; }
+#pi5-panel .pi5-warns { margin-top: 0.3rem; font-size: 0.72rem; }
+#pi5-panel .pi5-warns summary { cursor: pointer; }
+#pi5-panel .pi5-row-warn { grid-template-columns: 3rem 3.5rem 1fr; gap: 0.25rem; }
+#pi5-panel .pi5-grid-4 { grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); margin-bottom: 0.75rem; }
+#pi5-panel .pi5-grid-2 { grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr)); }
+#pi5-panel .pi5-big { font-size: 1.35rem; font-variant-numeric: tabular-nums; margin: 0.15rem 0; }
+#pi5-panel .pi5-state.ok { color: rgb(16 185 129); }
+#pi5-panel .pi5-bar { height: 0.35rem; background: rgb(255 255 255 / 0.08); border-radius: 9999px; overflow: hidden; margin: 0.35rem 0 0.2rem; }
+#pi5-panel .pi5-bar span { display: block; height: 100%; background: rgb(56 189 248); }
+#pi5-panel .pi5-bar span.warn { background: rgb(245 158 11); }
+#pi5-panel .pi5-bar span.bad { background: rgb(239 68 68); }
+#pi5-panel .pi5-plot-tall { height: 8rem; }
+#pi5-panel .pi5-line-b { stroke: rgb(148 163 184 / 0.7); stroke-dasharray: 4 3; }
+#pi5-panel .pi5-key { display: inline-block; width: 0.8rem; height: 2px; vertical-align: middle; margin-right: 0.25rem; background: rgb(56 189 248); }
+#pi5-panel .pi5-key-b { background: rgb(148 163 184); }
+#pi5-panel .pi5-row-pos { grid-template-columns: 0.9rem 4.5rem 3.5rem 1fr 6rem 4rem 5rem; }
+#pi5-panel .pi5-row-act { grid-template-columns: 4.5rem 6.5rem 6.5rem 7.5rem 1fr; gap: 0.25rem; }
+#pi5-panel .pi5-reason { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#pi5-panel .pi5-run + .pi5-run { margin-top: 0.6rem; padding-top: 0.6rem; border-top: 1px solid rgb(255 255 255 / 0.08); }
+#pi5-panel .pi5-run-head { display: flex; justify-content: space-between; margin-bottom: 0.2rem; }
+#pi5-panel .pi5-note { font-size: 0.7rem; margin-top: 0.2rem; }
+#pi5-panel .pi5-sig-buy, #pi5-panel .pi5-sig-overweight { color: rgb(16 185 129); }
+#pi5-panel .pi5-sig-sell, #pi5-panel .pi5-sig-underweight { color: rgb(239 68 68); }
 @media (max-width: 640px) {
   #pi5-panel { margin: 0 0.75rem 1rem; }
   #pi5-panel .pi5-row { grid-template-columns: 0.9rem 1fr 6rem 4.5rem; }
   #pi5-panel .pi5-row .pi5-muted, #pi5-panel .pi5-row .pi5-num:last-child { display: none; }
 }
+
+/* Agent log tab */
+#pi5-log { max-width: 100%; padding: 0 1rem 2rem; font-size: 0.8rem; }
+@media (min-width: 640px) { #pi5-log { padding: 0 2.5rem 2rem; } }
+#pi5-log .pi5-h { font-size: 1rem; margin: 1.25rem 0 0.5rem; }
+#pi5-log .pi5-h3 { font-size: 0.82rem; font-weight: 600; margin: 0.9rem 0 0.3rem; }
+#pi5-log .pi5-card { background: rgb(255 255 255 / 0.04); border-radius: 0.5rem; padding: 0.75rem; margin-bottom: 0.75rem; }
+#pi5-log .pi5-grid-2 { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(24rem, 1fr)); }
+#pi5-log .pi5-chart-head { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.4rem; }
+#pi5-log .pi5-muted { color: rgb(148 163 184); }
+#pi5-log .pi5-note { font-size: 0.72rem; margin-top: 0.3rem; }
+#pi5-log .pi5-row { display: grid; gap: 0.5rem; align-items: start; padding: 0.2rem 0; border-bottom: 1px solid rgb(255 255 255 / 0.05); }
+#pi5-log .pi5-num { text-align: right; font-variant-numeric: tabular-nums; }
+#pi5-log .pi5-name { font-weight: 600; }
+#pi5-log .pi5-wrap { white-space: normal; overflow-wrap: anywhere; }
+#pi5-log .pi5-row-sig { grid-template-columns: 7rem 4rem 4rem 5rem; }
+#pi5-log .pi5-row-score { grid-template-columns: 7.5rem 3.5rem 6.5rem 1fr 4.5rem 3.5rem; }
+#pi5-log .pi5-row-pick { grid-template-columns: 4rem 1fr; }
+#pi5-log .pi5-row-dec { grid-template-columns: 3.5rem 6rem 12rem 4.5rem 6rem 1fr; }
+#pi5-log .pi5-row-ord { grid-template-columns: 3.5rem 3rem 7rem 6rem 5rem 1fr; }
+#pi5-log .pi5-row-warn { grid-template-columns: 3rem 3.5rem 1fr; }
+#pi5-log .pi5-scroll { max-height: 20rem; overflow-y: auto; }
+#pi5-log .pi5-logwrap { display: grid; gap: 0.75rem; grid-template-columns: 15rem 1fr; }
+@media (max-width: 900px) { #pi5-log .pi5-logwrap { grid-template-columns: 1fr; } }
+#pi5-log .pi5-runlist { max-height: 40rem; overflow-y: auto; padding: 0.4rem; }
+#pi5-log .pi5-runbtn { display: grid; grid-template-columns: 0.8rem 1fr auto; gap: 0.4rem; align-items: center; width: 100%;
+  text-align: left; padding: 0.35rem 0.4rem; border-radius: 0.35rem; font-size: 0.75rem; }
+#pi5-log .pi5-runbtn:hover { background: rgb(255 255 255 / 0.06); }
+#pi5-log .pi5-runbtn.sel { background: rgb(56 189 248 / 0.18); }
+#pi5-log .pi5-dot { width: 0.55rem; height: 0.55rem; border-radius: 9999px; display: inline-block; }
+#pi5-log .pi5-dot.ok { background: rgb(16 185 129); }
+#pi5-log .pi5-dot.warn { background: rgb(245 158 11); }
+#pi5-log .pi5-dot.bad { background: rgb(239 68 68); }
+#pi5-log .pi5-state.ok { color: rgb(16 185 129); }
+#pi5-log .pi5-state.warn { color: rgb(245 158 11); }
+#pi5-log .pi5-state.bad { color: rgb(239 68 68); }
+#pi5-log .pi5-sig-buy, #pi5-log .pi5-sig-overweight { color: rgb(16 185 129); }
+#pi5-log .pi5-sig-sell, #pi5-log .pi5-sig-underweight { color: rgb(239 68 68); }
+#pi5-log .pi5-kv { display: flex; flex-wrap: wrap; gap: 0.3rem 1.2rem; }
+#pi5-log .pi5-alert { border-left: 3px solid rgb(239 68 68); background: rgb(239 68 68 / 0.12); padding: 0.4rem 0.6rem; border-radius: 0.35rem; margin: 0.4rem 0; }
+#pi5-log details summary { cursor: pointer; padding: 0.2rem 0; }
+#pi5-log .pi5-rep details { margin-left: 1rem; }
+#pi5-log pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.72rem; line-height: 1.35; max-height: 28rem; overflow-y: auto;
+  background: rgb(0 0 0 / 0.25); padding: 0.5rem; border-radius: 0.35rem; }
+#pi5-log .pi5-linkbtn { font-size: 0.72rem; margin-left: 0.6rem; color: rgb(56 189 248); }

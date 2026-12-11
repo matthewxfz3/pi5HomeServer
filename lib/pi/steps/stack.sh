@@ -3,7 +3,7 @@
 # shellcheck disable=SC2029,SC2016 # SSH strings intentionally expand locally / remotely
 
 # Doctor checks that verify this step (run after the step by setup, and by doctor).
-STEP_CHECKS_stack="containers pihole xray beszel homepage tunnel_stats"
+STEP_CHECKS_stack="containers pihole xray beszel homepage tunnel_stats trader"
 
 build_clients_json() {
   local c k first=1 out="["
@@ -90,6 +90,18 @@ beszel_setup() {
 # --- Homepage (ENABLE_HOMEPAGE) --------------------------------------------------
 homepage_config() {
   local f n=0
+  # The Trading card appears only with ENABLE_TRADER=yes (services.yaml: {{HOMEPAGE_TRADER_GROUP}}).
+  # With the trader, Homepage gets two tabs: Home (everything) and "Agent log" (custom.js renders it).
+  HOMEPAGE_TRADER_GROUP="" HOMEPAGE_TRADER_LAYOUT="" HOMEPAGE_TAB_HOME=""
+  if is_yes "${ENABLE_TRADER:-}"; then
+    HOMEPAGE_TRADER_GROUP=$(render "$PI5_DIR/templates/homepage-trader.yaml")
+    HOMEPAGE_TAB_HOME=$'\n    tab: Home'
+    HOMEPAGE_TRADER_LAYOUT=$'  Trading:\n    style: row\n    columns: 1\n    tab: Home\n  Agent log:\n    style: row\n    columns: 1\n    tab: Agent log'
+  fi
+  export HOMEPAGE_TRADER_GROUP HOMEPAGE_TRADER_LAYOUT HOMEPAGE_TAB_HOME
+  HOMEPAGE_GDRIVE_SERVICE=""
+  if is_yes "${ENABLE_GDRIVE:-}"; then HOMEPAGE_GDRIVE_SERVICE=$(render "$PI5_DIR/templates/homepage-gdrive.yaml"); fi
+  export HOMEPAGE_GDRIVE_SERVICE
   mkdir -p "$PI5_DIR/data/homepage"
   for f in "$PI5_DIR"/templates/homepage/*; do
     put_file "$PI5_DIR/data/homepage/${f##*/}" 644 < <(render "$f")
@@ -118,6 +130,17 @@ step_stack() {
   valid_ip "$LAN_IP" || die "LAN_IP unknown ('$LAN_IP')"
   mkdir -p "$PI5_DIR/data/xray" "$PI5_DIR/data/pihole"
   if is_yes "$ENABLE_BESZEL"; then mkdir -p "$PI5_DIR/data/beszel" "$PI5_DIR/data/beszel-agent"; fi
+  if is_yes "$ENABLE_TRADER"; then
+    mkdir -p "$PI5_DIR/data/trader"
+    # Everything under it belongs to the container's user (uid 1000); a root-owned file there makes
+    # every run fail. Only touch files that are wrong, so a second run changes nothing.
+    if [ -n "$(find "$PI5_DIR/data/trader" \( ! -uid 1000 -o ! -gid 1000 \) -print -quit)" ]; then
+      find "$PI5_DIR/data/trader" \( ! -uid 1000 -o ! -gid 1000 \) -exec chown -h 1000:1000 {} +
+      changed "data/trader ownership fixed (uid 1000)"
+    fi
+    log "Building the trading agent image (first build takes several minutes)"
+    compose build --quiet trader
+  fi
   XRAY_CLIENTS_JSON=$(build_clients_json)
   export XRAY_CLIENTS_JSON
   local xray_changed cfg
@@ -148,6 +171,7 @@ check_containers() {
   if is_yes "$ENABLE_BESZEL"; then want="$want beszel beszel-agent"; fi
   if is_yes "$ENABLE_KUMA"; then want="$want uptime-kuma"; fi
   if is_yes "$ENABLE_HOMEPAGE"; then want="$want homepage homepage-socket"; fi
+  if is_yes "$ENABLE_TRADER"; then want="$want trader"; fi
   for c in $want; do
     st=$(docker inspect -f '{{.State.Status}}{{if .State.Health}}/{{.State.Health.Status}}{{end}}' "$c" 2>/dev/null || echo missing)
     case "$st" in

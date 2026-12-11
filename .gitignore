@@ -5,3 +5,10 @@ data/
 backups/
 *.tar.gz
 .DS_Store
+
+# Local credentials (e.g. the Google Drive service-account key)
+.config/
+
+# Python build artifacts
+__pycache__/
+*.pyc

@@ -1,0 +1,41 @@
+- Trading:
+    - AI agent (paper):
+        icon: mdi-chart-line
+        description: TradingAgents on Alpaca paper, twice per market day
+        server: local
+        container: trader
+        widget:
+          type: customapi
+          url: http://127.0.0.1:9102/status.json
+          refreshInterval: 60000
+          mappings:
+            - field: account.equity
+              label: Equity
+              format: float
+              prefix: "$"
+            - field: account.day_pl_pct
+              label: Today
+              format: float
+              suffix: "%"
+            - field: cost.month_usd
+              label: Gemini (month)
+              format: float
+              prefix: "$"
+            - field: health.summary
+              label: Status
+- Agent log:
+    - Trading agent log:
+        icon: mdi-text-box-search-outline
+        description: every run in detail, the research reports and a scorecard of past calls
+        widget:
+          type: customapi
+          url: http://127.0.0.1:9102/log.json
+          refreshInterval: 300000
+          mappings:
+            - field: scorecard.hit_pct
+              label: Hit rate (30 d)
+              format: float
+              suffix: "%"
+            - field: scorecard.rows
+              label: Calls scored
+              format: size

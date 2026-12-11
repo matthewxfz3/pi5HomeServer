@@ -1,0 +1,13 @@
+{
+  "_source": "https://aistudio.google.com/docs/pricing (paid tier, USD per 1M tokens; output includes thinking tokens)",
+  "_checked": "2026-12-11",
+  "models": {
+    "gemini-3.5-flash-lite": { "input": 0.30, "output": 2.50 },
+    "gemini-3.1-flash-lite": { "input": 0.25, "output": 1.50 },
+    "gemini-3.8-flash": { "input": 0.75, "output": 3.75 },
+    "gemini-3.6-flash": { "input": 0.75, "output": 3.75 },
+    "gemini-3-flash-preview": { "input": 0.50, "output": 3.00 },
+    "gemini-3.1-pro-preview": { "input": 2.00, "output": 12.00 },
+    "gemini-2.5-flash-lite": { "input": 0.10, "output": 0.40 }
+  }
+}

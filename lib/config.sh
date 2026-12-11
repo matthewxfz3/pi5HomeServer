@@ -16,6 +16,7 @@ load_conf() {
   if is_yes "${ENABLE_BESZEL:-}"; then COMPOSE_PROFILES="beszel"; fi
   if is_yes "${ENABLE_KUMA:-}"; then COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}kuma"; fi
   if is_yes "${ENABLE_HOMEPAGE:-}"; then COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}homepage"; fi
+  if is_yes "${ENABLE_TRADER:-}"; then COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}trader"; fi
   local svc
   for svc in ${EXTRA_SERVICES:-}; do COMPOSE_PROFILES="${COMPOSE_PROFILES:+$COMPOSE_PROFILES,}$svc"; done
   export COMPOSE_PROFILES
@@ -62,7 +63,7 @@ conf_keys() {
 }
 
 is_secret_key() {
-  local k=$1 re1='(_TOKEN|_PASS|_PRIVATE_KEY|_SHORT_ID)$' re2='_UUID(_|$)'
+  local k=$1 re1='(_TOKEN|_PASS|_PRIVATE_KEY|_SHORT_ID|_API_KEY|_API_SECRET|_SECRET|^GEMINI_KEY)$' re2='_UUID(_|$)'
   [[ "$k" =~ $re1 || "$k" =~ $re2 || "$k" == HEALTHCHECK_URL ]]
 }
 
@@ -98,6 +99,12 @@ set_conf_var() {
 # shellcheck disable=SC2086 # split the space-separated list
 client_names() { printf '%s\n' ${XRAY_CLIENTS:-}; }
 
+# num_in <value> <min> <max> : a (decimal) number within [min, max].
+num_in() {
+  [[ "$1" =~ ^[0-9]+(\.[0-9]+)?$ ]] || return 1
+  awk -v v="$1" -v lo="$2" -v hi="$3" 'BEGIN { exit !(v >= lo && v <= hi) }'
+}
+
 # validate_config [--strict] : prints problems; returns 1 on any error.
 validate_config() {
   local strict=${1:-} errs=0 k v ports=" " c u
@@ -109,7 +116,7 @@ validate_config() {
     if [[ -n "$strict" ]]; then _err "$1 is not set (run: pi5 init)"; else warn "$1 is not set (run: pi5 init)"; fi
   }
 
-  for k in BLOCK_DOH ENABLE_DUCKDNS SSH_PASSWORD_AUTH ENABLE_FAIL2BAN TCP_BBR DISABLE_BT WATCHDOG ENABLE_BESZEL BESZEL_AUTO_LOGIN ENABLE_KUMA ENABLE_HOMEPAGE; do
+  for k in BLOCK_DOH ENABLE_DUCKDNS SSH_PASSWORD_AUTH ENABLE_FAIL2BAN TCP_BBR DISABLE_BT WATCHDOG ENABLE_BESZEL BESZEL_AUTO_LOGIN ENABLE_KUMA ENABLE_HOMEPAGE ENABLE_TRADER TRADER_ALLOW_SHORTS TRADER_PAUSE ENABLE_GDRIVE GDRIVE_BACKUPS; do
     v=${!k-}
     [[ "$v" == yes || "$v" == no ]] || _err "$k must be yes or no (got '$v')"
   done
@@ -133,14 +140,15 @@ validate_config() {
   if is_yes "${ENABLE_BESZEL-}"; then port_keys="$port_keys BESZEL_PORT"; fi
   if is_yes "${ENABLE_KUMA-}"; then port_keys="$port_keys KUMA_PORT"; fi
   if is_yes "${ENABLE_HOMEPAGE-}"; then port_keys="$port_keys HOMEPAGE_PORT"; fi
-  # 127.0.0.1 only: 2375 docker-socket-proxy, 45876 beszel-agent, 10085 Xray API, 9101 tunnel stats
-  ports=" 53 2375 45876 10085 9101 "
+  # 127.0.0.1 only: 2375 docker-socket-proxy, 45876 beszel-agent, 10085 Xray API, 9101 tunnel stats,
+  # 9102 trader status
+  ports=" 53 2375 45876 10085 9101 9102 "
   for k in $port_keys; do
     v=${!k-}
     if ! [[ "$v" =~ ^[0-9]+$ ]] || [[ $v -lt 1 || $v -gt 65535 ]]; then
       _err "$k must be a port number 1-65535 (got '$v')"
     elif [[ "$ports" == *" $v "* ]]; then
-      _err "$k=$v conflicts with another port (53, 2375, 9101, 10085 and 45876 are reserved)"
+      _err "$k=$v conflicts with another port (53, 2375, 9101, 9102, 10085 and 45876 are reserved)"
     else
       ports="$ports$v "
     fi
@@ -191,6 +199,31 @@ validate_config() {
   if is_yes "${ENABLE_BESZEL-}"; then
     [[ "${BESZEL_USER-}" =~ ^[^@[:space:]]+@[^@[:space:]]+\.[^@[:space:]]+$ ]] || _err "BESZEL_USER must be an email address (got '${BESZEL_USER-}')"
     [[ -n "${BESZEL_PASS-}" ]] || _miss BESZEL_PASS
+  fi
+  if is_yes "${ENABLE_TRADER-}"; then
+    for k in ALPACA_API_KEY ALPACA_API_SECRET GEMINI_KEY; do
+      [[ -n "${!k-}" ]] || _miss "$k"
+    done
+    for k in TRADER_BUDGET_USD TRADER_MAX_PICKS TRADER_MAX_POSITION_PCT TRADER_MAX_GROSS_PCT TRADER_RUN_OFFSET_MIN MEM_TRADER; do
+      [[ "${!k-}" =~ ^[0-9]+(\.[0-9]+)?$ ]] || _err "$k must be a number (got '${!k-}')"
+    done
+    num_in "${TRADER_MAX_POSITION_PCT-}" 1 100 || _err "TRADER_MAX_POSITION_PCT must be 1-100"
+    num_in "${TRADER_MAX_GROSS_PCT-}" 1 200 || _err "TRADER_MAX_GROSS_PCT must be 1-200 (the overnight margin limit is 200)"
+  fi
+  if is_yes "${ENABLE_GDRIVE-}"; then
+    for k in GOOGLE_DRIVE_CLIENT_ID GOOGLE_DRIVE_CLIENT_SECRET GOOGLE_DRIVE_FOLDER_ID GOOGLE_DRIVE_TOKEN; do
+      [[ -n "${!k-}" ]] || _miss "$k"
+    done
+    if [[ -n "${GOOGLE_DRIVE_TOKEN-}" && "$GOOGLE_DRIVE_TOKEN" != *refresh_token* ]]; then
+      _err "GOOGLE_DRIVE_TOKEN has no refresh_token: get one with: rclone authorize drive <client_id> <client_secret>"
+    fi
+    num_in "${GDRIVE_DAILY_UPLOAD_GB-}" 1 750 || _err "GDRIVE_DAILY_UPLOAD_GB must be 1-750 (Google's daily upload limit is 750 GB)"
+    num_in "${GDRIVE_KEEP_DAYS-}" 1 3650 || _err "GDRIVE_KEEP_DAYS must be 1-3650"
+    num_in "${GDRIVE_DISK_HIGH_PCT-}" 50 95 || _err "GDRIVE_DISK_HIGH_PCT must be 50-95"
+    num_in "${GDRIVE_TPS-}" 1 10 || _err "GDRIVE_TPS must be 1-10"
+    [[ "${GDRIVE_BWLIMIT-}" =~ ^([0-9]+(\.[0-9]+)?[KMG]?|off)$ ]] || _err "GDRIVE_BWLIMIT must be like 8M or off (got '${GDRIVE_BWLIMIT-}')"
+    [[ "${GDRIVE_ARCHIVE_AT-}" =~ ^([01][0-9]|2[0-3]):[0-5][0-9]$ ]] || _err "GDRIVE_ARCHIVE_AT must be HH:MM (got '${GDRIVE_ARCHIVE_AT-}')"
+    [[ "${GDRIVE_MOUNT-}" == /* && "${GDRIVE_MOUNT-}" != / ]] || _err "GDRIVE_MOUNT must be an absolute path (got '${GDRIVE_MOUNT-}')"
   fi
   if is_yes "${ENABLE_HOMEPAGE-}" && ! is_yes "${ENABLE_BESZEL-}"; then
     _err "ENABLE_HOMEPAGE=yes needs ENABLE_BESZEL=yes (Homepage shows CPU, RAM and disk from Beszel)"
