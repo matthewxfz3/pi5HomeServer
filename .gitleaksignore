@@ -1,0 +1,2 @@
+# Fake test value (tests/config.bats "config show masks API keys"), committed before it was marked gitleaks:allow
+63b9c1c4c811d811f7b40b049e69cd02a56078d0:tests/config.bats:generic-api-key:137
