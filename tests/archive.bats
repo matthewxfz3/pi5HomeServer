@@ -57,7 +57,7 @@ mkfile() {
   [[ "$output" == *changed=1* ]]
   f="$PI5_STATE_DIR/rclone.conf"
   grep -q '^root_folder_id = 1folderid$' "$f"
-  [ "$(stat -f %Lp "$f" 2>/dev/null || stat -c %a "$f")" = 600 ]
+  [ "$(stat -c %a "$f" 2>/dev/null || stat -f %Lp "$f")" = 600 ]
   # rclone refreshed the access token in place: same refresh token -> leave it
   sed -i.bak 's/"a1"/"a2-refreshed"/' "$f"
   fn "write_rclone_conf; echo changed=\$LAST_CHANGED"

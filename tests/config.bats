@@ -134,7 +134,7 @@ setup() {
 }
 
 @test "config show masks API keys and secrets" {
-  conf ALPACA_API_KEY=PKVISIBLEKEY1234 ALPACA_API_SECRET=supersecretvalue9876 GEMINI_KEY=AIzaGeminiKey5555
+  conf ALPACA_API_KEY=PKVISIBLEKEY1234 ALPACA_API_SECRET=supersecretvalue9876 GEMINI_KEY=AIzaGeminiKey5555 # gitleaks:allow (fake test values)
   run "$REPO/pi5" config show
   [ "$status" -eq 0 ]
   [[ "$output" != *PKVISIBLEKEY* && "$output" != *supersecret* && "$output" != *AIzaGemini* ]]
