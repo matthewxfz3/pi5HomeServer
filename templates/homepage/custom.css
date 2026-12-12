@@ -104,4 +104,26 @@
 #pi5-log .pi5-rep details { margin-left: 1rem; }
 #pi5-log pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 0.72rem; line-height: 1.35; max-height: 28rem; overflow-y: auto;
   background: rgb(0 0 0 / 0.25); padding: 0.5rem; border-radius: 0.35rem; }
+/* Rendered Markdown of the agents' reports */
+#pi5-log .pi5-md { font-size: 0.78rem; line-height: 1.5; max-height: 32rem; overflow-y: auto; background: rgb(0 0 0 / 0.2);
+  padding: 0.6rem 0.8rem; border-radius: 0.35rem; overflow-wrap: anywhere; }
+#pi5-log .pi5-md p { margin: 0.35rem 0; }
+#pi5-log .pi5-md .md-h { font-weight: 600; margin: 0.8rem 0 0.3rem; color: rgb(226 232 240); }
+#pi5-log .pi5-md .md-h1 { font-size: 1rem; }
+#pi5-log .pi5-md .md-h2 { font-size: 0.92rem; }
+#pi5-log .pi5-md .md-h3, #pi5-log .pi5-md .md-h4 { font-size: 0.84rem; }
+#pi5-log .pi5-md ul, #pi5-log .pi5-md ol { margin: 0.25rem 0; padding-left: 1.3rem; }
+#pi5-log .pi5-md ul { list-style: disc; }
+#pi5-log .pi5-md ol { list-style: decimal; }
+#pi5-log .pi5-md li { margin: 0.15rem 0; }
+#pi5-log .pi5-md b { color: rgb(241 245 249); }
+#pi5-log .pi5-md code { font-size: 0.72rem; background: rgb(255 255 255 / 0.08); padding: 0 0.25rem; border-radius: 0.2rem; }
+#pi5-log .pi5-md a { color: rgb(56 189 248); text-decoration: underline; }
+#pi5-log .pi5-md hr { border: 0; border-top: 1px solid rgb(255 255 255 / 0.1); margin: 0.6rem 0; }
+#pi5-log .pi5-md blockquote { border-left: 3px solid rgb(148 163 184 / 0.5); padding-left: 0.6rem; color: rgb(148 163 184); margin: 0.3rem 0; }
+#pi5-log .pi5-md pre { max-height: none; }
+#pi5-log .pi5-md .md-table { overflow-x: auto; margin: 0.4rem 0; }
+#pi5-log .pi5-md table { border-collapse: collapse; font-size: 0.72rem; }
+#pi5-log .pi5-md th, #pi5-log .pi5-md td { border: 1px solid rgb(255 255 255 / 0.1); padding: 0.25rem 0.45rem; text-align: left; vertical-align: top; }
+#pi5-log .pi5-md th { background: rgb(255 255 255 / 0.06); font-weight: 600; }
 #pi5-log .pi5-linkbtn { font-size: 0.72rem; margin-left: 0.6rem; color: rgb(56 189 248); }

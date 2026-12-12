@@ -390,6 +390,81 @@
     return el;
   }
 
+  // --- Markdown for the agents' reports: escaped first, so the reports can't inject HTML;
+  // links only for http(s). Headings, bold/italic, code, lists, tables, quotes, rules, fences.
+  function mdInline(s) {
+    const codes = [];
+    s = s.replace(/`([^`]+)`/g, (_, c) => `\u0000${codes.push(c) - 1}\u0000`);
+    s = s
+      .replace(/\*\*(.+?)\*\*/g, "<b>$1</b>")
+      .replace(/__(.+?)__/g, "<b>$1</b>")
+      .replace(/(^|[^*\w])\*(?!\s)(.+?)\*(?!\w)/g, "$1<i>$2</i>")
+      .replace(/(^|[^_\w])_(?!\s)(.+?)_(?!\w)/g, "$1<i>$2</i>")
+      .replace(/\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    return s.replace(/\u0000(\d+)\u0000/g, (_, i) => `<code>${codes[i]}</code>`);
+  }
+
+  function md(text) {
+    const lines = esc(String(text || "")).replace(/\r/g, "").split("\n");
+    const out = [], lists = [];
+    let para = [];
+    const flush = () => {
+      if (para.length) out.push(`<p>${mdInline(para.join(" "))}</p>`);
+      para = [];
+    };
+    const closeLists = (indent) => {
+      while (lists.length && lists[lists.length - 1].indent > indent) out.push(`</li></${lists.pop().type}>`);
+    };
+    const cells = (l) => l.trim().replace(/^\|/, "").replace(/\|$/, "").split("|").map((c) => mdInline(c.trim()));
+    for (let i = 0; i < lines.length; i++) {
+      const line = lines[i];
+      let m;
+      if (/^\s*```/.test(line)) {
+        flush(); closeLists(-1);
+        const code = [];
+        while (++i < lines.length && !/^\s*```/.test(lines[i])) code.push(lines[i]);
+        out.push(`<pre>${code.join("\n")}</pre>`);
+      } else if (!line.trim()) {
+        flush();
+      } else if ((m = line.match(/^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/))) {
+        flush(); closeLists(-1);
+        out.push(`<div class="md-h md-h${Math.min(m[1].length, 4)}">${mdInline(m[2])}</div>`);
+      } else if (/^\s{0,3}([-*_])(\s*\1){2,}\s*$/.test(line)) {
+        flush(); closeLists(-1);
+        out.push("<hr>");
+      } else if (/^\s*\|/.test(line) && /^\s*\|?\s*:?-{2,}/.test(lines[i + 1] || "")) {
+        flush(); closeLists(-1);
+        const head = cells(line), rows = [];
+        i++;
+        while (i + 1 < lines.length && /^\s*\|/.test(lines[i + 1])) rows.push(cells(lines[++i]));
+        out.push(`<div class="md-table"><table><thead><tr>${head.map((c) => `<th>${c}</th>`).join("")}</tr></thead><tbody>${rows
+          .map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`);
+      } else if ((m = line.match(/^(\s*)([-*+]|\d+[.)])\s+(.*)$/))) {
+        flush();
+        const indent = m[1].replace(/\t/g, "    ").length, type = /\d/.test(m[2]) ? "ol" : "ul";
+        closeLists(indent);
+        const top = lists[lists.length - 1];
+        if (top && top.indent === indent && top.type === type) out.push("</li><li>");
+        else {
+          if (top && top.indent === indent) out.push(`</li></${lists.pop().type}>`);
+          out.push(`<${type}><li>`);
+          lists.push({ type, indent });
+        }
+        out.push(mdInline(m[3]));
+      } else if ((m = line.match(/^\s*&gt;\s?(.*)$/))) {
+        flush(); closeLists(-1);
+        out.push(`<blockquote>${mdInline(m[1])}</blockquote>`);
+      } else if (lists.length && /^\s+\S/.test(line)) {
+        out.push(" " + mdInline(line.trim()));
+      } else {
+        closeLists(-1);
+        para.push(line.trim());
+      }
+    }
+    flush(); closeLists(-1);
+    return out.join("");
+  }
+
   const fmtPct = (v) => (v == null ? "–" : `${v > 0 ? "+" : ""}${Number(v).toFixed(2)}%`);
   const usd4 = (v) => (v == null ? "–" : `$${Number(v).toFixed(v < 1 ? 4 : 2)}`);
   const when = (iso) => (iso ? new Date(iso).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) : "–");
@@ -451,7 +526,7 @@
     const tick = Object.entries(u.by_ticker || {}).map(([k, v]) => `${esc(k)} ${v.calls} calls ${usd4(v.usd)}`).join(" · ");
     const reports = Object.entries(r.reports || {}).map(([sym, rep]) => `<details class="pi5-rep"><summary><b>${esc(sym)}</b>
         <span class="pi5-muted">research reports (${Object.keys(rep).length})</span></summary>
-        ${Object.entries(rep).map(([k, v]) => `<details><summary>${esc(STAGES[k] || k)}</summary><pre>${esc(v)}</pre></details>`).join("")}
+        ${Object.entries(rep).map(([k, v]) => `<details><summary>${esc(STAGES[k] || k)}</summary><div class="pi5-md">${md(v)}</div></details>`).join("")}
       </details>`).join("");
     const warns = (r.warnings || []).map((w) => `<div class="pi5-row pi5-row-warn"><span class="pi5-num">${w.count}×</span>
         <span class="pi5-state ${w.level === "ERROR" ? "bad" : "warn"}">${esc(String(w.level).toLowerCase())}</span>
